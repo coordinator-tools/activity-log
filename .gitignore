@@ -1,0 +1,14 @@
+node_modules/
+test-results/
+*.log
+.DS_Store
+
+_site/
+__pycache__/
+*.pyc
+*.hwp
+*.hwpx
+*.xls*
+*.pdf
+*.zip
+.env*

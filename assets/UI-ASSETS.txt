@@ -1,0 +1,3 @@
+Pretendard 1.3.9 — https://github.com/orioncactus/pretendard (SIL OFL 1.1)
+Lucide Static 1.86.0 — https://lucide.dev (ISC)
+Local font and selected SVG symbols only. No runtime CDN requests.

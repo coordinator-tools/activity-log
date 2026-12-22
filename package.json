@@ -1,0 +1,27 @@
+{
+  "name": "mentoring-coordinator-web",
+  "version": "2.5.4",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test tests/*.test.mjs",
+    "check": "eslint . && prettier --check \"*.mjs\" theme.js \"*.css\" domain ui \"tests/*.mjs\" \"tools/*.mjs\" && node tools/quality-check.mjs",
+    "format": "prettier --write \"*.mjs\" theme.js \"*.css\" domain ui \"tests/*.mjs\" \"tools/*.mjs\"",
+    "build": "node tools/build.mjs",
+    "browser": "node tools/browser.mjs",
+    "verify": "npm run check && npm run build && npm run browser"
+  },
+  "dependencies": {
+    "cfb": "1.2.2",
+    "jszip": "3.10.1",
+    "pako": "2.1.0",
+    "pdfjs-dist": "6.5.438"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "eslint": "10.17.0",
+    "globals": "16.5.0",
+    "playwright-core": "1.66.1",
+    "prettier": "3.10.3"
+  }
+}

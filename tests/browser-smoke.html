@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Activity Log 브라우저 통합 검사</title>
+<style>
+  body { margin:24px; font:15px/1.6 system-ui,sans-serif; }
+  h1 { font-size:22px; }
+  button { font:inherit; padding:8px 16px; }
+  pre { white-space:pre-wrap; }
+  iframe { border:1px solid #777; width:100%; height:820px; }
+</style>
+<h1>Activity Log 브라우저 통합 검사</h1>
+<p>빈 로컬 서버에서 실행하세요. 가상 파일을 메모리에서 생성하며 실제 복사와 저장은 검사 창에서 가로챕니다.</p>
+<button id="start" type="button" disabled>통합 검사 시작</button>
+<pre id="report" role="log" aria-live="polite"></pre>
+<div id="preview"></div>
+<script src="../vendor/jszip.min.js"></script>
+<script src="../vendor/xlsx.full.min.js"></script>
+<script src="../vendor/pdf-lib.min.js"></script>
+<script type="module" src="browser-smoke.mjs"></script>
+</html>

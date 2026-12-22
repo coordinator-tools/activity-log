@@ -1,0 +1,75 @@
+#home {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: var(--canvas);
+  color: var(--text);
+}
+#home .welcome-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0 auto;
+  padding-inline: 32px;
+  height: var(--header);
+  width: min(100%, calc(var(--content) + 64px));
+}
+#home .welcome-main {
+  margin: auto;
+  padding: 32px 0;
+  text-align: center;
+  width: calc(100% - 64px);
+  word-break: keep-all;
+}
+#home .welcome-intro .mark {
+  --tile: clamp(22px, 3.4vw, 30px);
+  grid-template-columns: repeat(2, var(--tile));
+  gap: 6px;
+  width: fit-content;
+  margin: 0 auto 28px;
+}
+#home .welcome-intro .mark b {
+  width: var(--tile);
+  height: var(--tile);
+  border-radius: 6px;
+}
+#home-title {
+  font-size: clamp(32px, 3.2vw, 46px);
+  font-weight: 730;
+  letter-spacing: -0.048em;
+  line-height: 1.28;
+}
+#home-title:focus {
+  outline: 0;
+}
+#home .welcome-intro p {
+  font-size: clamp(16px, 1.4vw, 19px);
+  margin-top: 12px;
+  letter-spacing: -0.025em;
+  color: var(--secondary);
+}
+#home .welcome-start {
+  margin-top: 36px;
+  display: flex;
+  justify-content: center;
+}
+#home-start {
+  height: 54px;
+  min-width: 230px;
+  max-width: 320px;
+  gap: 14px;
+  font-size: 17px;
+  letter-spacing: -0.02em;
+  border-radius: var(--radius-md);
+}
+#home-start svg {
+  width: 20px;
+  height: 20px;
+  stroke-width: 2;
+}
+#home .welcome-credit {
+  display: flex;
+  justify-content: center;
+  padding-bottom: 20px;
+}

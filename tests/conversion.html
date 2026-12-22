@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'">
+<title>Activity Log · 변환과 문자 인식 검사</title>
+<style>
+body{margin:24px;font:15px/1.6 system-ui,sans-serif}h1{font-size:22px}button{font:inherit;padding:8px 12px}
+pre{white-space:pre-wrap}canvas{width:min(100%,640px);border:1px solid #aaa;display:block}
+</style>
+<h1>한글 변환과 이미지 PDF 문자 인식</h1>
+<p>가상 HWP·HWPX와 이미지 PDF를 메모리에서 생성합니다. 원본 일지와 외부 서비스는 사용하지 않습니다.</p>
+<button id="start" disabled>전체 검사 시작</button>
+<pre id="report" role="log"></pre>
+<p id="status" role="status"></p>
+<section id="previews" aria-label="변환 결과 미리보기"></section>
+<script type="module" src="conversion.mjs"></script>
+</html>

@@ -1,0 +1,1 @@
+Korean and English trained data: https://github.com/naptha/tessdata (4.0.0_best_int). Upstream data license: Apache-2.0; see CORE-LICENSE.txt. Distributed from pinned @tesseract.js-data/kor and @tesseract.js-data/eng 1.0.0 npm archives. No user documents are included.

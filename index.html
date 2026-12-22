@@ -1,43 +1,336 @@
 <!doctype html>
 <html lang="ko">
 <head>
-  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
   <meta name="description" content="멘토링 일지 제출 확인, 자료 대조와 활동비 정리를 브라우저에서 처리합니다.">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'">
-  <title>멘토링 코디네이터</title><link rel="stylesheet" href="./style.css?v=20261203-pdf">
-  <script defer src="./vendor/xlsx.full.min.js"></script><script defer src="./vendor/cfb.min.js"></script><script defer src="./vendor/jszip.min.js"></script><script defer src="./vendor/pako_inflate.min.js"></script>
-  <script defer src="./vendor/pdf-lib.min.js"></script>
-  <script type="module" src="./app.mjs?v=20261203-pdf"></script>
+  <title>Activity Log</title>
+  <script src="./theme.js?v=20261206-home"></script>
+  <link rel="canonical" href="https://coordinator-tools.github.io/activity-log/">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="ko_KR">
+  <meta property="og:site_name" content="Activity Log">
+  <meta property="og:title" content="Activity Log">
+  <meta property="og:description" content="멘토링 일지 제출 확인, 자료 대조와 활동비 정리를 브라우저에서 처리합니다.">
+  <meta property="og:url" content="https://coordinator-tools.github.io/activity-log/">
+  <meta property="og:image" content="https://coordinator-tools.github.io/activity-log/assets/favicon.png">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="1254">
+  <meta property="og:image:height" content="1254">
+  <meta property="og:image:alt" content="Activity Log 아이콘">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Activity Log">
+  <meta name="twitter:description" content="멘토링 일지 제출 확인, 자료 대조와 활동비 정리를 브라우저에서 처리합니다.">
+  <meta name="twitter:image" content="https://coordinator-tools.github.io/activity-log/assets/favicon.png">
+  <link rel="icon" type="image/png" href="./assets/favicon.png?v=20261204-user-icon">
+  <link rel="apple-touch-icon" href="./assets/favicon.png?v=20261204-user-icon">
+  <link rel="stylesheet" href="./tokens.css?v=06-23">
+  <link rel="stylesheet" href="./style.css?v=06-26">
+  <link rel="stylesheet" href="./home.css?v=07-16">
+  <link rel="stylesheet" href="./pages.css?v=07-24">
+  <link rel="stylesheet" href="./responsive.css?v=07-17">
+  <script type="module" src="./app.mjs?v=07-25"></script>
 </head>
 <body>
-<main class="app">
-  <header><a class="brand" href="./">멘토링 코디네이터</a><span class="local-label">파일은 이 브라우저에서만 처리됩니다</span></header>
-  <nav aria-label="진행 단계"><ol id="steps"><li class="active" aria-current="step"><span>01</span> 담당 멘토</li><li><span>02</span> 일지 파일</li><li><span>03</span> 제출 현황</li><li><span>04</span> 최종 다운로드</li></ol></nav>
-  <section id="step-0" class="page">
-    <h1>담당 멘토를 확인하세요</h1><p class="lead">멘토를 추가하거나 삭제하고, 이번 달 제출을 준비하세요.</p>
-    <div class="settings"><label>코디 이름<input id="coordinator" autocomplete="name" placeholder="코디 이름"></label><label>제출 연월<input id="month" type="month" required></label></div>
-    <p id="saved-settings" class="muted" role="status"></p>
-    <form id="mentor-form" class="add-mentor"><label class="sr-only" for="mentor-input">추가할 멘토 이름</label><input id="mentor-input" placeholder="멘토 이름 입력 · 여러 명은 쉼표 또는 띄어쓰기로 구분" maxlength="300" autocomplete="off"><button class="primary" type="submit">추가</button></form>
-    <p id="mentor-error" class="error" role="alert"></p><div id="mentor-grid" class="mentor-grid"></div><p id="mentor-count" class="muted"></p>
+<div id="upload-progress" class="upload-progress" role="progressbar" aria-label="파일 읽기 및 분석 중" hidden><span></span></div><section id="home" aria-labelledby="home-title">
+  <header class="welcome-bar">
+    <div class="brand"><div class="mark" aria-hidden="true"><b></b><b></b><b></b><b></b></div>Activity Log</div>
+    <button id="home-theme-toggle" class="square" type="button" title="테마 전환" aria-label="테마 전환"></button>
+  </header>
+  <div class="welcome-main">
+    <div class="welcome-intro">
+      <div class="mark" aria-hidden="true"><b></b><b></b><b></b><b></b></div>
+      <h1 id="home-title" tabindex="-1">안녕하세요 코디네이터님!</h1>
+      <p>일지 수합, 검토, 엑셀 수정 자동화</p>
+    </div>
+    <div class="welcome-start">
+      <button id="home-start" type="button" class="button-main"><span id="home-start-label">작업 시작</span></button>
+    </div>
+  </div>
+  <footer class="welcome-credit"><button class="app-credit" data-support="about" aria-label="프로그램 정보 · 기획 및 개발 이종화">Designed &amp; Developed by 이종화<span>© 2026 Activity Log. All rights reserved.</span></button></footer>
+</section>
+
+
+<div id="workspace"  hidden>
+  <aside id="workspace-sidebar" class="workspace-sidebar" aria-label="작업 단계">
+    <div class="sidebar-heading"><span class="brand">Activity Log</span><button id="sidebar-close" class="icon-button" aria-label="단계 메뉴 닫기"><svg class="icon" aria-hidden="true"><use href="./assets/icons.svg#x"></use></svg></button></div>
+    <nav aria-label="진행 단계"><ol id="steps">
+      <li class="active" aria-current="step"><button type="button" data-step="0"><span class="step-number">01</span><span class="step-label">담당 멘토</span></button></li>
+      <li><button type="button" data-step="1"><span class="step-number">02</span><span class="step-label">일지 파일</span></button></li>
+      <li><button type="button" data-step="2"><span class="step-number">03</span><span class="step-label">일지 검토</span></button></li>
+      <li><button type="button" data-step="3"><span class="step-number">04</span><span class="step-label">활동비 확인</span></button></li>
+      <li><button type="button" data-step="4"><span class="step-number">05</span><span class="step-label">다운로드 및 복사</span></button></li>
+    </ol></nav>
+    <div class="support-links">
+      <button data-support="about">프로그램 정보</button>
+      <button data-support="report">오류 제보 및 문의</button>
+    </div>
+    <div class="sidebar-bottom"><svg class="icon" aria-hidden="true"><use href="./assets/icons.svg#shield-check"></use></svg><span>파일은 이 브라우저에서만<br>처리됩니다</span></div>
+  </aside>
+  <button id="sidebar-backdrop" class="sidebar-backdrop" aria-label="단계 메뉴 닫기" tabindex="-1" hidden></button>
+  <div class="workspace-main app">
+<header class="topbar"></header><main><div class="wrap">
+      <section id="step-0" class="page">
+        <p class="roster-period" id="roster-period" aria-live="polite" aria-atomic="true">제출 연월 <button id="roster-month" type="button" aria-haspopup="dialog" aria-controls="month-picker" aria-expanded="false"></button></p>
+        <div class="page-heading"><h1 tabindex="-1" id="roster-title" aria-describedby="roster-period">담당 멘토를 등록하세요</h1><button type="button" class="help-open" data-help-step="0" aria-label="담당 멘토 사용법"><svg class="icon" aria-hidden="true"><use href="./assets/icons.svg#circle"></use></svg>사용법</button></div>
+        <p id="roster-lead" class="step-lead"></p>
+        <section id="roster-settings" class="settings-panel" aria-label="제출 설정">
+          <div class="settings">
+            <div class="coordinator-field">
+              <label for="coordinator">코디 이름</label>
+              <div class="coordinator-input-row">
+                <input id="coordinator" autocomplete="name" placeholder="이름을 입력해주세요">
+                <button id="clear-coordinator" type="button" aria-label="코디 이름 지우기" title="코디 이름 지우기" hidden><svg class="icon" aria-hidden="true"><use href="./assets/icons.svg#x"></use></svg></button>
+              </div>
+            </div>
+            <label class="submission-month-field"><span>제출 연월</span><input id="month" type="month" required></label>
+          </div>
+          <div class="save-info">
+            <button id="save-info-trigger" type="button" aria-describedby="save-tip">
+              <span id="saved-settings" role="status" aria-atomic="true"></span>
+            </button>
+            <div id="save-tip" role="tooltip" hidden>코디 이름과 멘토 목록은 이 브라우저에 자동 저장됩니다. 브라우저 데이터를 삭제하거나 다른 기기·브라우저를 쓰면 다시 입력해야 합니다.</div>
+          </div>
+        </section>
+        <section class="mentor-section" aria-labelledby="mentor-title">
+          <div class="section-heading">
+            <h2 id="mentor-title" class="sr">멘토 목록</h2>
+            <p id="mentor-count" role="status" aria-atomic="true"></p>
+            <button type="button" id="edit-roster" aria-controls="roster-settings mentor-form mentor-grid" aria-expanded="true">
+              <svg class="icon roster-gear" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round">
+                <path d="M10 2h4l.6 2.6 2 1.2 2.6-.8 2 3.5-2 1.9v3.2l2 1.9-2 3.5-2.6-.8-2 1.2L14 22h-4l-.6-2.6-2-1.2-2.6.8-2-3.5 2-1.9v-3.2l-2-1.9 2-3.5 2.6.8 2-1.2Z"/>
+                <circle cx="12" cy="12" r="3.3"/>
+              </svg>
+              <svg class="icon roster-check" aria-hidden="true"><use href="./assets/icons.svg#check"/></svg>
+              <span>명단 수정</span>
+            </button>
+          </div>
+          <form id="mentor-form" class="add-mentor">
+            <label class="sr" for="mentor-input">추가할 멘토 이름</label>
+            <input id="mentor-input" aria-describedby="entry-hint mentor-error" placeholder="멘토 이름을 입력하세요" maxlength="300" autocomplete="off" enterkeyhint="done">
+            <button id="add-mentor" class="outline" type="submit" disabled>
+              <svg aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 12h14M12 5v14"/></svg>추가
+            </button>
+          </form>
+          <p class="caption" id="entry-hint">Enter로 추가 · 쉼표 또는 띄어쓰기로 일괄 등록</p>
+          <p id="mentor-error" class="error" role="alert"></p>
+          <div id="mentor-grid" class="mentor-grid"></div>
+        </section>
+        <aside class="affiliation-guide" aria-labelledby="affiliation-title">
+          <h2 id="affiliation-title">필수 확인</h2>
+          <p>신규 멘토는 1365 등록 소속과 일지·실적 파일의 소속이 반드시 같아야 합니다. 1365 등록 소속은 본인이 확인해주세요.</p>
+        </aside>
+      </section>
+      <section id="step-1" class="page" hidden>
+        <div class="page-heading"><h1 tabindex="-1" id="upload-title">받은 일지를 한 번에 넣어주세요</h1><button type="button" class="help-open" data-help-step="1" aria-label="일지 파일 사용법"><svg class="icon" aria-hidden="true"><use href="./assets/icons.svg#circle"></use></svg>사용법</button></div>
+        <p class="step-lead" id="upload-lead">한글·PDF와 엑셀을 섞어 넣어도 멘토별로 나눠드려요.</p>
+        <div class="upload-layout"><div class="upload-left"><div id="dropzone" class="dropzone"><svg class="icon upload-icon" aria-hidden="true"><use href="./assets/icons.svg#upload"></use></svg><div class="dropzone-copy"><h2 aria-live="polite" aria-atomic="true">파일을 끌어다 놓으세요</h2><p id="file-formats">HWP · HWPX · HWTX · PDF · XLS · XLSX</p></div><button id="choose-files" aria-describedby="file-formats" type="button">파일 선택</button></div><input id="files" type="file" accept=".hwp,.hwpx,.hwtx,.pdf,.xls,.xlsx" multiple hidden></div>
+        <p id="upload-status" class="status" aria-live="polite"></p><ul id="ocr-jobs" aria-label="이미지 PDF 문자 인식 현황" hidden></ul>
+        <details id="upload-files" class="file-panel disclosure" hidden>
+          <summary><span>파일 목록</span><span id="file-count"></span></summary>
+          <div class="section-heading file-panel-heading">
+            <p class="muted">누락과 일지 내용은 일지 검토에서 확인하세요.</p>
+            <button id="clear-files" class="push" type="button" aria-haspopup="dialog" aria-controls="clear-files-dialog" disabled>
+              <svg class="icon" aria-hidden="true"><use href="./assets/icons.svg#trash-2"></use></svg>전체 삭제
+            </button>
+          </div>
+          <div class="file-table"><div class="file-columns" aria-hidden="true"><span></span><span>파일명</span><span>담당자</span><span>유형</span><span>읽기 상태</span><span></span></div><div id="file-list" class="file-list" role="list" aria-label="업로드한 파일"><p class="empty">아직 넣은 파일이 없습니다.</p></div></div></details></div>
+      </section>
+      <section id="step-2" class="page" hidden>
+        <button type="button" id="review-return" hidden>← 일지 검토</button>
+        <div class="page-heading"><h1 tabindex="-1" id="review-title">일지 검토</h1><button type="button" data-help-step="2" aria-label="일지 검토 사용법">사용법</button></div>
+        <p id="review-lead" class="step-lead"></p>
+        <div id="review-overview"><div class="review-choice"><h2 id="review-prompt"></h2><button id="review-people" type="button">전체 제출 현황 <span aria-hidden="true">›</span></button></div><div id="review-grid"></div></div>
+        <div id="quick-feedback" hidden><p role="status" id="quick-status" tabindex="-1"></p><button type="button" id="undo-revision" hidden>되돌리기</button></div>
+        <div id="review-tasks" class="task-list" aria-label="확인할 항목" role="list"></div>
+        <section class="unassigned" aria-labelledby="unassigned-title" hidden>
+<h3 id="unassigned-title">명단과 연결되지 않은 자료</h3>
+<div class="unassigned-list"></div>
+</section>
+        <div class="review-extras">
+          <details id="all-submissions" class="disclosure">
+            <summary hidden id="people-title">전체 제출 현황</summary>
+            <section class="summary" aria-label="파일 제출 통계"></section>
+            <section class="work" aria-labelledby="people-title">
+              <div class="head"><h2>멘토별 제출</h2><div class="filter push" role="group" aria-label="제출 목록 필터"></div></div>
+              <div class="roster"></div>
+              <div class="sr" role="status" id="status"></div>
+            </section>
+          </details>
+
+        </div>
+      </section>
+      <section id="step-3" class="page" hidden>
+        <div class="page-heading"><h1 tabindex="-1">멘토별 활동비를 확인하세요</h1><button type="button" class="help-open" data-help-step="3" aria-label="활동비 확인 사용법"><svg class="icon" aria-hidden="true"><use href="./assets/icons.svg#circle"></use></svg>사용법</button></div>
+        <p id="totals" class="step-lead"></p>
+        <div id="fee-priority" hidden></div>
+        <p class="warning" id="month-exclusions" role="status" hidden></p>
+        <div class="fee-tools">
+          <p id="fee-status" class="message" role="status"></p>
+          <button id="fee-missing-open" type="button" class="outline" aria-haspopup="dialog" hidden>미제출자 명단</button>
+        </div>
+        <section class="fee-panel" aria-label="활동비 정리">
+          <div class="table-wrap"><table><thead><tr><th scope="col">이름</th><th scope="col">인정 횟수</th><th scope="col">활동비</th><th scope="col">확인 사항</th></tr></thead><tbody id="fee-rows"></tbody></table></div>
+        </section>
+        <section class="required-guide" aria-label="활동비 작성 및 최종 점검">
+          <button id="fee-file-guide" type="button" aria-haspopup="dialog" aria-describedby="guide-gate-status"><span>활동비 작성 및 최종 점검</span><span id="fee-guide-action">필수 안내 열기</span><svg class="icon" aria-hidden="true"><use href="./assets/icons.svg#chevron-right"></use></svg></button>
+          <p>활동비 파일은 코디가 직접 작성합니다. 미활동자와 종결자는 지급 명단에서 삭제하세요.</p>
+          <p id="guide-gate-status" role="status"></p>
+        </section>
+      </section>
+      <section id="step-4" class="page" hidden>
+        <div class="page-heading"><h1 tabindex="-1" id="output-title">제출 자료를 내려받으세요</h1><button type="button" class="help-open" data-help-step="4" aria-label="다운로드 및 복사 사용법"><svg class="icon" aria-hidden="true"><use href="./assets/icons.svg#circle"></use></svg>사용법</button></div>
+        <p class="step-lead" id="output-lead">제출 파일을 내려받고 활동비와 카페 게시글을 복사하세요.</p>
+        <section class="output-board" aria-label="파일 다운로드 및 복사">
+          <div class="prep-heading"><h2>제출 준비</h2><span id="prep-count" role="status"></span></div>
+          <progress id="prep-progress" aria-label="제출 준비 진행률" value="0" max="4"></progress>
+          <div class="output-grid">
+            <button id="pdf-download" disabled></button>
+            <button id="excel-download" disabled></button>
+            <button id="copy-fees"></button>
+            <button id="copy-cafe"></button>
+          </div>
+          <section id="prior-output" hidden>
+            <h2>이월 활동일지</h2>
+            <div id="carryover-downloads" class="output-grid"></div>
+          </section>
+          <p id="prepared" role="status" hidden>다운로드 요청과 복사를 마쳤습니다. 저장한 파일과 붙여넣은 내용을 직접 재점검한 후 제출해주세요.</p>
+          <div class="output-feedback">
+            <p id="download-status" role="status"></p>
+            <p id="pdf-status" role="status"></p>
+            <p id="copy-feedback" role="status"></p>
+            <p id="cafe-feedback" role="status"></p>
+          </div>
+          <details id="post-preview" class="disclosure"><summary>카페 게시글 미리보기</summary>
+            <div id="post"></div>
+            <textarea hidden id="cafe-preview" aria-label="카페 게시글 미리보기" readonly rows="16"></textarea>
+          </details>
+        </section>
+        <details id="excluded-carryovers" hidden></details>
+      </section>
+</div></main>
+    <footer class="end"><div class="row wrap"><button id="back" hidden><svg class="icon" aria-hidden="true"><use href="./assets/icons.svg#arrow-left"></use></svg>이전</button><div class="footer-forward"><button id="correction-details" type="button" aria-haspopup="dialog" hidden>자동 수정 내역</button><button id="guide-shortcut" class="primary" hidden>필수 안내 확인하기</button><button id="next" class="primary">다음</button></div></div></footer>
+  </div>
+</div>
+<dialog id="support-dialog" aria-labelledby="support-title">
+  <header><h2 id="support-title">프로그램 정보</h2><button id="support-close" class="icon-button" aria-label="닫기"><svg class="icon" aria-hidden="true"><use href="./assets/icons.svg#x"></use></svg></button></header>
+  <section id="support-about">
+    <div class="about-brand">
+      <div class="mark" aria-hidden="true"><b></b><b></b><b></b><b></b></div>
+      <h3>Activity Log</h3><span id="app-version">v2.5.4</span>
+    </div>
+    <p>달서구 멘토링 봉사단의 월별 일지 수합과 검토, 활동비 계산 및 제출 준비를 돕습니다.</p>
+    <dl>
+      <div><dt>기획 및 개발</dt><dd>이종화</dd></div>
+      <div><dt>최초 개발</dt><dd>2026년</dd></div>
+    </dl>
+    <details>
+      <summary>업데이트 내역<svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg></summary>
+      <ul>
+        <li><strong>이번 버전</strong>파일 읽기와 일지 내용 검토를 분리했습니다. 읽기 실패를 누르면 원인과 문의처를 확인할 수 있습니다.</li>
+        <li><strong>v2.5.2</strong>담당 멘토 화면에서 제출 연월 옆 날짜를 눌러 연월을 변경할 수 있습니다.</li>
+        <li><strong>v2.5.1</strong>활동비 화면에서 미제출자 명단을 따로 확인할 수 있고, 필수 안내 버튼이 더 잘 보입니다.</li>
+        <li><strong>v2.5.0</strong>홈 화면 간소화, 1~5단계 실제 화면에서 버튼과 입력칸을 짚어 주는 사용법 추가</li>
+        <li><strong>v2.4.0</strong>이미지 PDF 문자 인식 속도 개선, 명단 수정 버튼 개선, 오류 제보 및 문의 기능 추가</li>
+        <li><strong>이전 업데이트</strong>문제 유형별 일지 검토, 수정본 끌어놓기, 다운로드 및 복사 타일 도입</li>
+      </ul>
+    </details>
+    <button class="primary" data-support="report">오류 제보 및 문의</button>
   </section>
-  <section id="step-1" class="page" hidden>
-    <h1>일지 파일을 한 번에 넣어주세요</h1><p class="lead">한글·PDF·엑셀을 함께 넣으면 자동으로 분류하고 이름을 정리합니다.</p>
-    <div class="upload-layout">
-      <div class="upload-left"><div id="dropzone" class="dropzone" tabindex="0" role="button" aria-label="일지 파일 선택 또는 여기에 파일 끌어다 놓기"><h2>파일을 여기에<br>끌어다 놓으세요</h2><p>여러 파일을 한 번에<br>넣을 수 있습니다</p><button id="choose-files" type="button" class="primary">파일 선택</button></div><input id="files" type="file" accept=".hwp,.hwpx,.pdf,.xls,.xlsx" multiple hidden><p class="muted">HWP · HWPX · PDF · XLS · XLSX<br>원본 파일은 변경하지 않습니다.</p></div>
-      <div class="file-panel"><h2>선택한 파일</h2><div id="file-list" class="file-list"><p class="empty">아직 넣은 파일이 없습니다.</p></div><p id="file-count" class="muted">선택한 파일 0개</p></div>
-    </div><p id="upload-status" class="status" aria-live="polite"></p>
+  <section id="support-report" hidden>
+    <div id="support-failure" hidden>
+      <strong id="failure-name"></strong>
+      <p id="failure-reason"></p>
+      <p>개인정보와 사진을 가린 뒤 <strong>읽기에 실패한 이 파일만</strong> 아래 이메일로 보내주세요.</p>
+      <strong>문의 담당자 · 이종화</strong>
+    </div>
+    <div class="contact-row">
+      <span id="support-email">dlwhdghk1259@naver.com</span>
+      <button class="outline" id="support-copy">주소 복사</button>
+    </div>
+    <p id="support-feedback" role="status"></p>
   </section>
-  <section id="step-2" class="page" hidden>
-    <h1>제출 현황을 확인하세요</h1><p class="lead">O 제출된 파일 있음 &nbsp; X 제출된 파일 없음</p>
-    <div class="review-layout"><div class="table-wrap"><table><thead><tr><th>담당 멘토</th><th>한글·PDF</th><th>엑셀일지</th></tr></thead><tbody id="submission-rows"></tbody></table></div><aside><h2>특이사항 · 에러사항</h2><div id="issue-categories" class="categories"></div></aside></div>
-  </section>
-  <section id="step-3" class="page" hidden>
-    <h1>최종 파일과 활동비를 확인하세요</h1><p class="lead">활동비는 회당 14,000원입니다. ‘멘토링 활동’ · ‘멘토링활동’만 포함합니다.</p>
-    <div class="review-layout"><div class="table-wrap"><table><thead><tr><th>멘토명</th><th>활동비</th><th>확인사항</th></tr></thead><tbody id="fee-rows"></tbody></table></div><aside class="downloads"><button id="pdf-download" class="primary">활동일지 PDF 묶음 ZIP</button><button id="excel-download">통합 실적 엑셀</button><button id="copy-fees">활동비 표 복사</button><p class="muted">노란색 행의 어느 곳을 눌러도 활동비에서 제외된 회차를 확인할 수 있습니다.</p><p class="muted">표 순서대로 금액 숫자만 세로로 복사됩니다. 엑셀에서 일반 붙여넣기를 하면 중앙정렬 서식이 함께 적용됩니다.</p><div class="notice"><strong>PDF 묶음 안내</strong><p>한글 원본은 브라우저에서 PDF로 자동 변환해 묶습니다. 같은 인원의 PDF를 함께 넣으면 PDF를 최종본으로 사용합니다. 변환본은 제출 전 글꼴·사진·페이지 구성을 확인해주세요.</p></div><p id="download-status" class="status" aria-live="polite"></p></aside></div>
-  </section>
-  <footer><button id="back" hidden>이전</button><button id="next" class="primary">다음</button></footer>
-  <noscript>이 프로그램을 사용하려면 브라우저의 JavaScript를 켜주세요.</noscript>
-</main>
-<dialog id="warning-dialog" aria-labelledby="warning-title"><div class="dialog-inner"><h2 id="warning-title">아직 확인할 사항이 있습니다</h2><p>세부사항에서 수정할 내용을 확인해주세요.<br>현재 자료로 최종 다운로드 화면에 진행할 수도 있습니다.</p><div class="dialog-actions"><button id="review-back">돌아가기</button><span></span><button id="review-details">세부사항 보기</button><button id="review-continue" class="primary">계속 진행</button></div></div></dialog>
-<dialog id="detail-dialog" aria-labelledby="detail-title"><div class="dialog-inner"><h2 id="detail-title">수정할 사항을 확인하세요</h2><div id="detail-body" class="detail-body"></div><div class="dialog-actions end"><button id="detail-close" class="primary">닫기</button></div></div></dialog>
-</body></html>
+</dialog>
+
+<dialog id="draft-dialog" aria-labelledby="draft-title"><div class="dialog-inner"><h2 id="draft-title">입력한 이름을 명단에 추가할까요?</h2><p id="draft-names"></p><div class="dialog-actions"><button id="draft-back" autofocus>돌아가서 수정</button><button class="primary" id="draft-add">등록하고 계속</button></div></div></dialog>
+<dialog id="month-alert" aria-labelledby="month-alert-title" aria-describedby="month-alert-date month-alert-count month-alert-help">
+  <div class="dialog-inner">
+    <h2 id="month-alert-title"><svg class="icon" aria-hidden="true"><use href="./assets/icons.svg#alert-circle"></use></svg>일지 연월을 확인해주세요</h2>
+    <div id="month-alert-date"></div>
+    <p id="month-alert-count"></p>
+    <p id="month-alert-help">선택한 연월이 일지의 활동 연월과 다르면 제출한 파일도 미제출로 표시될 수 있어요.</p>
+    <div class="dialog-actions">
+      <button id="month-alert-keep" type="button" class="outline">이대로 검토</button>
+      <button id="month-alert-change" type="button" class="primary" autofocus>연월 변경</button>
+    </div>
+  </div>
+</dialog>
+<dialog id="month-picker" aria-labelledby="month-picker-title">
+  <div class="month-picker-inner">
+    <div class="row">
+      <h2 id="month-picker-title">제출 연월 선택</h2>
+      <button type="button" class="square push" id="month-picker-close" aria-label="닫기"></button>
+    </div>
+    <div class="month-year">
+      <button type="button" class="square" id="month-year-prev" aria-label="이전 연도"></button>
+      <strong id="month-year" aria-live="polite"></strong>
+      <button type="button" class="square" id="month-year-next" aria-label="다음 연도"></button>
+    </div>
+    <div id="month-options" role="group" aria-labelledby="month-year"></div>
+  </div>
+</dialog>
+<dialog id="month-confirm" aria-labelledby="month-confirm-title" aria-describedby="month-confirm-description">
+  <div class="dialog-inner">
+    <h2 id="month-confirm-title"></h2>
+    <div id="month-confirm-description">
+      <p id="month-reset-notice"></p>
+      <p>업로드한 파일과 담당자 지정은 그대로 유지됩니다.</p>
+    </div>
+    <div class="dialog-actions">
+      <button type="button" class="outline" id="month-cancel" autofocus>취소</button>
+      <button type="button" class="primary" id="month-apply">연월 변경</button>
+    </div>
+  </div>
+</dialog>
+<dialog id="replace-date-dialog" aria-labelledby="replace-date-title" aria-describedby="replace-date-reason">
+  <form method="dialog" class="dialog-inner">
+    <h2 id="replace-date-title">날짜 오류가 있는 파일을 교체할까요?</h2>
+    <p id="replace-date-reason"></p>
+    <div class="dialog-actions">
+      <button type="submit" value="keep" class="outline" autofocus>기존 파일 유지</button>
+      <button type="submit" value="replace" class="primary">수정본으로 교체</button>
+    </div>
+  </form>
+</dialog>
+<dialog id="clear-files-dialog" aria-labelledby="clear-files-title" aria-describedby="clear-files-description">
+  <div class="dialog-inner">
+    <h2 id="clear-files-title">업로드한 파일 <span id="clear-files-count"></span>개를 모두 삭제할까요?</h2>
+    <p id="clear-files-description">파일 분석 결과와 이월·활동비 승인 내역도 초기화됩니다.<br>원본 파일과 멘토 명단, 제출 연월은 그대로 유지됩니다.</p>
+    <div class="dialog-actions">
+      <button type="button" id="clear-files-cancel" class="outline" autofocus>취소</button>
+      <button type="button" id="clear-files-confirm">전체 삭제</button>
+    </div>
+  </div>
+</dialog>
+<dialog id="warning-dialog" aria-labelledby="warning-title"><div class="dialog-inner"><h2 id="warning-title">아직 확인할 사항이 있습니다</h2><p>세부사항에서 수정할 내용을 확인하거나 현재 자료로 계속 진행하세요.</p><div class="dialog-actions"><button id="review-back">돌아가기</button><span></span><button id="review-details">세부사항 보기</button><button id="review-continue" class="primary">계속 진행</button></div></div></dialog>
+<dialog id="detail-dialog" aria-labelledby="detail-title"><div class="dialog-inner"><h2 id="detail-title">수정할 사항</h2><p id="revision-status" role="status" aria-atomic="true" hidden></p><div id="detail-body" class="detail-body" tabindex="0" aria-labelledby="detail-title" role="region"></div><div id="guide-acknowledgement" class="guide-acknowledgement" hidden><label><input id="guide-read-check" type="checkbox"><span>안내를 읽었으며, 구청에 전달하기 전 모든 제출 파일을 직접 최종 재점검하겠습니다.</span></label></div><div class="dialog-actions"><button id="detail-close" type="button" class="primary">닫기</button></div></div></dialog>
+<dialog id="fee-missing" aria-labelledby="fee-missing-title" aria-describedby="fee-missing-names fee-missing-note">
+  <div class="dialog-inner">
+    <h2 id="fee-missing-title"></h2>
+    <p id="fee-missing-names"></p>
+    <p id="fee-missing-note">활동비 파일에서 위 인원을 삭제해주세요.</p>
+    <form method="dialog" class="dialog-actions"><button class="primary">확인</button></form>
+  </div>
+</dialog>
+<dialog id="fee-copy-dialog" aria-labelledby="fee-copy-title" aria-describedby="fee-copy-message"><div class="dialog-inner"><h2 id="fee-copy-title">활동비를 복사했습니다</h2><p id="fee-copy-message">활동을 하지 않았거나 종결한 멘토는 활동비 파일에서 삭제해주십시오.</p><div class="dialog-actions"><button id="fee-copy-close" type="button" class="primary">확인</button></div></div></dialog>
+<dialog id="fee-review-dialog" aria-labelledby="fee-review-title"><div class="dialog-inner"><h2 id="fee-review-title">활동비 확인</h2><p>회당 14,000원 · 기본 한도는 일반 멘토 멘토링 8회, 코디 멘토링 8회와 코디활동 4회입니다. 인정한 특별활동은 별도로 합산하며, 기본 한도를 초과하면 확인이 필요합니다.</p><div id="fee-month-summary" class="fee-month-summary"></div><div class="fee-review-table"><table><thead><tr><th scope="col">날짜</th><th scope="col">시간</th><th scope="col">활동내용</th><th scope="col">활동비 인정</th></tr></thead><tbody id="fee-review-rows"></tbody></table></div><p id="fee-review-total" aria-live="polite"></p><div class="dialog-actions"><button id="fee-review-close" class="primary">닫기</button></div></div></dialog>
+<dialog id="help-dialog" aria-labelledby="help-title">
+  <div id="help-demo" aria-hidden="true"></div>
+  <div class="help-shell">
+    <header class="help-header"><h2 id="help-title">사용법</h2><button id="help-close" type="button" class="icon-button" aria-label="사용법 닫기"><svg class="icon" aria-hidden="true"><use href="./assets/icons.svg#x"></use></svg></button></header>
+    <div id="help-card" tabindex="0" aria-describedby="help-card-description"><div class="help-card-copy" aria-live="polite" aria-atomic="true"><h3 id="help-card-title"></h3><p id="help-card-description"></p></div></div>
+    <footer class="help-footer"><button id="help-prev" type="button">이전</button><div class="help-navigation"><div id="help-dots" aria-label="사용법 카드 선택"></div><span id="help-progress" role="status"></span></div><button id="help-next" type="button" class="primary">다음</button></footer>
+  </div>
+</dialog>
+</body>
+</html>
