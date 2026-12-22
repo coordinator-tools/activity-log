@@ -524,15 +524,28 @@ function renderTasks(
     section.querySelector('.unassigned').hidden = !roster || !model.unassigned.length;
     all.open = roster;
     title.textContent = overview ? '일지 검토' : roster ? '전체 제출 현황' : view;
-    lead.hidden = roster;
+    lead.hidden = overview || roster;
     list.replaceChildren();
     if (overview) {
-      lead.textContent =
-        '전체 ' + rows.length + '명　 제출 완료 ' + (rows.length - missing.length) + '명　 ';
-      const badge = document.createElement('strong');
-      badge.className = missing.length ? 'danger' : '';
-      badge.textContent = '미제출 ' + missing.length + '명';
-      lead.append(badge);
+      const submitted = rows.length - missing.length;
+      const percent = rows.length ? Math.round((100 * submitted) / rows.length) : 0;
+      const people = find('review-people');
+      find('submitted-count').textContent = submitted;
+      find('roster-count').textContent = rows.length;
+      find('submitted-percent').textContent = percent + '%';
+      people.style.setProperty('--submitted', percent + '%');
+      people.setAttribute(
+        'aria-label',
+        '전체 제출 현황, 전체 ' +
+          rows.length +
+          '명 중 ' +
+          submitted +
+          '명 제출 완료, ' +
+          percent +
+          '%, 전체 명단 보기',
+      );
+      people.querySelector('.overview-name').innerHTML = icon('users') + '전체 제출 현황';
+      people.querySelector('.overview-link').innerHTML = '전체 명단 보기' + icon('chevron-right');
       find('review-prompt').textContent = groups.size
         ? '확인할 항목을 선택하세요'
         : '확인할 사항이 없습니다.';

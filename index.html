@@ -27,9 +27,9 @@
   <link rel="stylesheet" href="./tokens.css?v=06-23">
   <link rel="stylesheet" href="./style.css?v=06-26">
   <link rel="stylesheet" href="./home.css?v=07-16">
-  <link rel="stylesheet" href="./pages.css?v=07-24">
+  <link rel="stylesheet" href="./pages.css?v=07-26">
   <link rel="stylesheet" href="./responsive.css?v=07-17">
-  <script type="module" src="./app.mjs?v=07-25"></script>
+  <script type="module" src="./app.mjs?v=07-26"></script>
 </head>
 <body>
 <div id="upload-progress" class="upload-progress" role="progressbar" aria-label="파일 읽기 및 분석 중" hidden><span></span></div><section id="home" aria-labelledby="home-title">
@@ -140,7 +140,17 @@
         <button type="button" id="review-return" hidden>← 일지 검토</button>
         <div class="page-heading"><h1 tabindex="-1" id="review-title">일지 검토</h1><button type="button" data-help-step="2" aria-label="일지 검토 사용법">사용법</button></div>
         <p id="review-lead" class="step-lead"></p>
-        <div id="review-overview"><div class="review-choice"><h2 id="review-prompt"></h2><button id="review-people" type="button">전체 제출 현황 <span aria-hidden="true">›</span></button></div><div id="review-grid"></div></div>
+        <div id="review-overview">
+          <button id="review-people" type="button">
+            <span class="overview-name">전체 제출 현황</span>
+            <span class="overview-progress">
+              <span class="overview-numbers"><span><b id="submitted-count"></b> / <span id="roster-count"></span>명</span><strong id="submitted-percent"></strong></span>
+              <span class="overview-track" aria-hidden="true"></span>
+            </span>
+            <span class="overview-link">전체 명단 보기</span>
+          </button>
+          <div class="review-choice"><h2 id="review-prompt"></h2><div id="review-grid"></div></div>
+        </div>
         <div id="quick-feedback" hidden><p role="status" id="quick-status" tabindex="-1"></p><button type="button" id="undo-revision" hidden>되돌리기</button></div>
         <div id="review-tasks" class="task-list" aria-label="확인할 항목" role="list"></div>
         <section class="unassigned" aria-labelledby="unassigned-title" hidden>

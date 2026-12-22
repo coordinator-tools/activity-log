@@ -1,4 +1,4 @@
-import { groupedDetails } from '../submission.mjs?v=07-23';
+import { groupedDetails } from '../submission.mjs?v=07-26';
 import { $, node, icon } from './dom.mjs';
 // Only mentor reviews use the compact header. Keep the shared close control
 // (including its busy lock and event handler) for every use of this dialog.

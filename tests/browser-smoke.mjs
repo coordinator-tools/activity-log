@@ -658,6 +658,19 @@ async function test() {
       el('#review-people').textContent.includes('전체 제출 현황'),
     '3단계와 전체 명단 명칭 구분',
   );
+  await inspectPage(2, '검토 타일');
+  check(el('#submitted-percent').textContent === '100%', '명단 타일 제출률');
+  click('#review-people');
+  d.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+  await until(() => !el('#review-overview').hidden, 'Esc로 타일 복귀');
+  check(d.activeElement === el('#review-people'), '제출 명단 타일 포커스 복원');
+  click('#review-grid .review-card');
+  click('#back');
+  await until(() => !el('#review-overview').hidden, '하단 이전으로 복귀');
+  check(d.activeElement.matches('.review-card'), '오류 타일 포커스 복원');
+  click('#review-people');
+  w.history.back();
+  await until(() => !el('#review-overview').hidden, '브라우저 뒤로 타일 복귀');
   click('#review-people');
   check(el('#review-title').textContent === '전체 제출 현황', '전체 제출 현황 제목');
   chooseMonth('12');

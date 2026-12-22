@@ -49,7 +49,7 @@ import {
   revisionExtensions,
   checkRevisionType,
   reviseFiles,
-} from './submission.mjs?v=07-23';
+} from './submission.mjs?v=07-26';
 import './home.mjs?v=07-23';
 
 const q = (selector) => document.querySelector(selector);
@@ -1047,6 +1047,18 @@ function navigateReview(view) {
     return;
   }
   if (view) {
+    const entry = history.state;
+    history.replaceState(
+      {
+        ...entry,
+        activityLog: {
+          ...entry.activityLog,
+          returnTile: view,
+          reviewScroll: q('.app main').scrollTop,
+        },
+      },
+      '',
+    );
     historySteps = historySteps.slice(0, historyPosition + 1);
     historySteps.push(2);
     const state = historyState(++historyPosition, 2);
@@ -2075,7 +2087,22 @@ function go(index, { fromHistory = false } = {}) {
     .querySelector('h1')
     .focus({ preventScroll: true });
   window.scrollTo(0, 0);
-  if (index === 2) checkSubmissionMonth();
+  if (index === 2) {
+    const entry = history.state?.activityLog;
+    if (!reviewState.view && entry?.returnTile) {
+      const tile =
+        entry.returnTile === '@all'
+          ? $('review-people')
+          : Array.from($('review-grid').children).find(
+              (card) => card.dataset.type === entry.returnTile,
+            );
+      if (tile) {
+        main.scrollTop = entry.reviewScroll;
+        tile.focus({ preventScroll: true });
+      }
+    }
+    checkSubmissionMonth();
+  }
 }
 for (const button of document.querySelectorAll('#steps button'))
   button.onclick = () => {
@@ -2114,7 +2141,13 @@ document.addEventListener('keydown', (e) => {
       first.focus();
     }
   }
-  if (e.key === 'Escape' && document.body.classList.contains('sidebar-open')) {
+  if (e.key !== 'Escape' || e.defaultPrevented || q('dialog[open]')) return;
+  if (!document.body.classList.contains('sidebar-open') && step === 2 && reviewState.view) {
+    e.preventDefault();
+    navigateReview('');
+    return;
+  }
+  if (document.body.classList.contains('sidebar-open')) {
     closeSidebar();
     $('sidebar-toggle').focus();
   }
