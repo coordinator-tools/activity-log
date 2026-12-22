@@ -103,7 +103,7 @@ let mentors = Array.isArray(saved.mentors)
   : [];
 // Keep the owner alongside each approval so replacing one person's
 // evidence does not silently approve the new file or reset everyone else.
-const approvedFees = new Map(),
+const feeOverrides = new Map(),
   confirmedCarryovers = new Map();
 let guideConfirmed = false,
   calculateOutput = null,
@@ -123,7 +123,7 @@ function invalidateReport() {
   invalidateOutput();
 }
 function invalidateSubmission(changedOwners, changedMonths) {
-  for (const decisions of [approvedFees, confirmedCarryovers]) {
+  for (const decisions of [feeOverrides, confirmedCarryovers]) {
     if (!changedOwners) decisions.clear();
     else
       for (const [key, owner] of decisions) {
@@ -1254,7 +1254,7 @@ $('undo-revision').onclick = () => {
   const previous = lastRevision;
   files = previous.files;
   invalidateSubmission();
-  for (const [key, owner] of previous.fees) approvedFees.set(key, owner);
+  for (const [key, owner] of previous.fees) feeOverrides.set(key, owner);
   for (const [key, owner] of previous.carryovers) confirmedCarryovers.set(key, owner);
   renderFiles();
   renderReport(true);
@@ -1323,7 +1323,7 @@ async function uploadRevision(slot, selected, quick = false) {
   }
   const { updated, person, month } = change;
   const undo = quick
-    ? { files, fees: new Map(approvedFees), carryovers: new Map(confirmedCarryovers) }
+    ? { files, fees: new Map(feeOverrides), carryovers: new Map(confirmedCarryovers) }
     : null;
   const replacedIndex = slot.original ? files.indexOf(slot.original) : -1;
   files = updated;
@@ -1505,7 +1505,7 @@ function prepareOutput() {
       $('month').value,
       confirmedCarryovers,
     );
-    output = calculateOutput(approvedFees);
+    output = calculateOutput(feeOverrides);
     outputError = output.blocked.length
       ? `일부 인원의 활동비를 산출하지 못했습니다. 정상 자료의 금액은 아래에 표시됩니다. 오류 수정 전에는 통합 실적 다운로드와 금액 복사를 사용할 수 없습니다.\n${output.blocked.map((b) => `${b.person}: ${b.text}`).join('\n')}`
       : incomplete;
@@ -1540,7 +1540,15 @@ function feeRow(fee) {
       );
     }
   }
-  const label = over ? '한도 초과 · 확인 필요' : review ? '확인 필요' : manual ? '인정 완료' : '—';
+  const label = over
+    ? '한도 초과 · 확인 필요'
+    : review
+      ? '확인 필요'
+      : fee.confirmations.some((item) => item.defaultChecked)
+        ? '코디활동 선택'
+        : manual
+          ? '인정 완료'
+          : '—';
   const count = fee.months.reduce(
     (total, m) =>
       total + m.mentoring.accepted + m.coordinator.accepted + (m.special?.accepted || 0),
@@ -1675,8 +1683,8 @@ function showFeeReview(person) {
     row.append(cell);
     check.onchange = () => {
       resetResults();
-      if (check.checked) approvedFees.set(item.key, person);
-      else approvedFees.delete(item.key);
+      if (check.checked !== item.defaultChecked) feeOverrides.set(item.key, person);
+      else feeOverrides.delete(item.key);
       row.classList.toggle('fee-approved', check.checked);
       status.textContent = check.checked ? '인정' : '미포함';
       prepareOutput();
@@ -1851,7 +1859,7 @@ function requestMonth(value) {
   }
   const resets = [];
   if (confirmedCarryovers.size) resets.push('이월 승인 ' + confirmedCarryovers.size + '건');
-  if (approvedFees.size) resets.push('활동비 수동 인정 ' + approvedFees.size + '건');
+  if (feeOverrides.size) resets.push('활동비 수동 변경 ' + feeOverrides.size + '건');
   if (guideConfirmed) resets.push('필수 안내 동의');
   if (!resets.length) {
     applyMonth(value);

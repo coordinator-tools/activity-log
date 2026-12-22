@@ -72,7 +72,11 @@ async function fixtures(w) {
         '000000',
         'TEST',
         '0303',
-        day === '2026.11.12' ? '체험 활동' : '멘토링 활동',
+        day === '2026.11.19' && name === coord
+          ? '멘토링 활동(코디)'
+          : day === '2026.11.12'
+            ? '체험 활동'
+            : '멘토링 활동',
         day.replaceAll('.', ''),
         day === '2026.11.05' ? '1300' : '1400',
         '0100',
@@ -853,6 +857,21 @@ async function test() {
     !el('#month-exclusions').hidden && el('#month-exclusions').textContent.includes('1행'),
     '월 불일치 1행 제외 안내',
   );
+  const openCoord = () =>
+    all('#fee-rows tr')
+      .find((row) => row.textContent.includes(coord))
+      .click();
+  const coordChoice = '#fee-review-rows input[type=checkbox]';
+  openCoord();
+  check(el(coordChoice).checked, '코디활동 기본 인정');
+  click(coordChoice);
+  check(feeSum() === 28000, '코디활동 제외 즉시 반영');
+  click('#fee-review-close');
+  openCoord();
+  check(!el(coordChoice).checked, '코디활동 제외 유지');
+  click(coordChoice);
+  check(feeSum() === 42000, '코디활동 재인정');
+  click('#fee-review-close');
   const mentorRow = all('#fee-rows tr').find((row) => row.textContent.includes(mentor));
   mentorRow.click();
   click('#fee-review-rows input[type=checkbox]');

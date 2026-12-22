@@ -2446,3 +2446,20 @@ test('읽기 실패는 접근 불가, 지원하지 않는 양식, 문자 인식 
     assert.equal(result.issues.length, 1);
   }
 });
+test('코디활동만 기본 체크하고 회의는 수동 인정하며 합산 한도는 4회다', () => {
+  const rows = Array.from({ length: 4 }, (_, i) => paidRow('코디', '2026-11', i + 1, '코디활동'));
+  rows.push(paidRow('코디', '2026-11', 5, '멘토링 활동(코디 회의)'));
+  const calc = (...keys) =>
+    finalData([paidExcel('코디', rows)], [], '코디', '2026-11', new Set(keys));
+  const base = calc().fees[0];
+  assert.deepEqual(
+    base.confirmations.map((c) => c.approved),
+    [true, true, true, true, false],
+  );
+  const off = base.confirmations[0].key,
+    meeting = base.confirmations[4].key;
+  assert.equal(calc(off).fees[0].amount, 42000);
+  assert.equal(calc(off, meeting).fees[0].amount, 56000);
+  assert.equal(calc(meeting).fees[0].amount, 56000);
+  assert.equal(calc(off).rows.length, 5);
+});

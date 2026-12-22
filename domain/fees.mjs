@@ -143,12 +143,14 @@ function preparePerformance(files, mentors, coordinator, target, confirmed, part
           coord =
             person === coordinator &&
             ['멘토링 활동(코디)', '멘토링 활동(코디 회의)'].includes(label);
-        const automatic =
-          label === '멘토링 활동' || (person === coordinator && label === '멘토링 활동(코디)');
-        const key = automatic ? null : feeRecordKey(r);
-        const included = automatic || approved.has(key);
+        const automatic = label === '멘토링 활동';
+        const defaultChecked = person === coordinator && label === '멘토링 활동(코디)';
+        // Store only deviations from the default, separate from explicit approvals.
+        const key = automatic ? null : (defaultChecked ? 'exclude:' : '') + feeRecordKey(r);
+        const included = automatic || defaultChecked !== approved.has(key);
         if (!automatic)
           confirmations.push({
+            defaultChecked,
             key,
             date: r.date,
             start: r.start,
@@ -159,7 +161,7 @@ function preparePerformance(files, mentors, coordinator, target, confirmed, part
         if (included) {
           if (!automatic && !coord) summary.special.accepted++;
           else summary[coord ? 'coordinator' : 'mentoring'].eligible++;
-        } else {
+        } else if (!defaultChecked) {
           const text = `${+month.slice(0, 4)}년 ${+month.slice(5)}월 ${+r.date.slice(8)}일 ‘${label || '활동내용 없음'}’ 활동은 활동비 미포함 · 추가 확인 필요`;
           excluded.push(text);
           warnings.push({ person, category: '활동비 확인 필요', text });
