@@ -1901,7 +1901,8 @@ dialog {
   height: 23px;
 }
 .overview-link {
-  font-size: 15px;
+  white-space: nowrap;
+  font-size: 18px;
   font-weight: 650;
   justify-content: space-between;
 }
@@ -1967,7 +1968,7 @@ dialog {
     gap: 6px;
   }
   .overview-link {
-    font-size: 13px;
+    font-size: 15px;
     gap: 2px;
   }
   .overview-progress {
@@ -1979,6 +1980,11 @@ dialog {
   }
   .overview-track {
     margin-top: 8px;
+  }
+}
+@media (max-width: 359px) {
+  #review-people {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 #review-grid {
@@ -2773,4 +2779,56 @@ html:has(#help-dialog[open]) {
 }
 #support-failure p strong {
   color: var(--text);
+}
+
+/* The header and footer stay in place as the overview opens around the roster. */
+:root[data-roster-motion] #review-people {
+  view-transition-name: roster-entry;
+}
+:root[data-roster-motion] #review-overview .review-choice {
+  view-transition-name: review-categories;
+}
+:root[data-roster-motion] #step-2 .review-extras {
+  view-transition-name: roster-table;
+}
+:root[data-roster-motion]::view-transition-old(root) {
+  animation: none;
+  opacity: 0;
+}
+:root[data-roster-motion]::view-transition-new(root) {
+  animation: none;
+}
+::view-transition-old(roster-entry),
+::view-transition-new(roster-entry) {
+  --slide-x: var(--roster-left);
+}
+::view-transition-old(review-categories),
+::view-transition-new(review-categories) {
+  --slide-x: var(--roster-right);
+}
+::view-transition-old(roster-entry),
+::view-transition-old(review-categories) {
+  animation: roster-slide 610ms cubic-bezier(0.42, 0, 0.58, 1) both;
+}
+::view-transition-new(roster-entry),
+::view-transition-new(review-categories) {
+  animation: roster-slide 610ms cubic-bezier(0.42, 0, 0.58, 1) 70ms reverse both;
+}
+::view-transition-new(roster-table) {
+  animation: roster-appear 440ms ease-in-out 240ms both;
+}
+::view-transition-old(roster-table) {
+  animation: roster-appear 440ms ease-in-out reverse both;
+}
+@keyframes roster-slide {
+  to {
+    transform: translateX(var(--slide-x));
+    opacity: 0;
+  }
+}
+@keyframes roster-appear {
+  from {
+    opacity: 0;
+    transform: scale(0.975);
+  }
 }

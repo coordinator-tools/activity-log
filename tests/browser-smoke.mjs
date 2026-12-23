@@ -661,6 +661,10 @@ async function test() {
   await inspectPage(2, '검토 타일');
   check(el('#submitted-percent').textContent === '100%', '명단 타일 제출률');
   click('#review-people');
+  await until(
+    () => el('#all-submissions').open && !d.documentElement.dataset.rosterMotion,
+    '전체 명단 열기',
+  );
   d.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
   await until(() => !el('#review-overview').hidden, 'Esc로 타일 복귀');
   check(d.activeElement === el('#review-people'), '제출 명단 타일 포커스 복원');
@@ -669,9 +673,17 @@ async function test() {
   await until(() => !el('#review-overview').hidden, '하단 이전으로 복귀');
   check(d.activeElement.matches('.review-card'), '오류 타일 포커스 복원');
   click('#review-people');
+  await until(
+    () => el('#all-submissions').open && !d.documentElement.dataset.rosterMotion,
+    '전체 명단 열기',
+  );
   w.history.back();
   await until(() => !el('#review-overview').hidden, '브라우저 뒤로 타일 복귀');
   click('#review-people');
+  await until(
+    () => el('#all-submissions').open && !d.documentElement.dataset.rosterMotion,
+    '전체 명단 열기',
+  );
   check(el('#review-title').textContent === '전체 제출 현황', '전체 제출 현황 제목');
   chooseMonth('12');
   check(
@@ -765,6 +777,10 @@ async function test() {
     '검토 결과 재사용 시 전체 보기 복원',
   );
   click('#review-people');
+  await until(
+    () => el('#all-submissions').open && !d.documentElement.dataset.rosterMotion,
+    '전체 명단 열기',
+  );
   const carry = all('#step-2 .roster .finding').find((b) =>
     b.textContent.includes('10월 이월 확인'),
   );
@@ -1099,6 +1115,10 @@ async function test() {
   click('#review-return');
   await until(() => !el('#review-overview').hidden, '미제출에서 카드 복귀');
   click('#review-people');
+  await until(
+    () => el('#all-submissions').open && !d.documentElement.dataset.rosterMotion,
+    '전체 명단 열기',
+  );
   click('#step-2 [data-filter=missing]');
   const missing = all('#step-2 .roster tr:not([hidden]) .finding.danger').find((b) =>
     b.closest('tr').textContent.includes(mentor),

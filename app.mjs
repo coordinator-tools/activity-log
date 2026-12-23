@@ -1039,6 +1039,48 @@ $('review-continue').onclick = () => {
 // A checked replacement from step 2 already has a report, but no matching
 // table yet. Reuse the two independently across ordinary back/next visits.
 const reviewState = { view: '', order: [] };
+// Keep history entries synchronous. Only animate the transition between tiles and roster.
+let rosterTransition;
+function clearRosterMotion() {
+  rosterTransition = null;
+  const root = document.documentElement;
+  delete root.dataset.rosterMotion;
+  root.style.removeProperty('--roster-left');
+  root.style.removeProperty('--roster-right');
+}
+function switchReviewView(from, to, update) {
+  const opening = !from && to === '@all';
+  const closing = from === '@all' && !to;
+  if (
+    !(opening || closing) ||
+    !document.startViewTransition ||
+    matchMedia('(prefers-reduced-motion: reduce)').matches ||
+    q('dialog[open]')
+  ) {
+    update();
+    return;
+  }
+
+  const root = document.documentElement;
+  root.dataset.rosterMotion = opening ? 'open' : 'close';
+  const measureTiles = () => {
+    const left = $('review-people').getBoundingClientRect();
+    const right = q('#review-overview .review-choice').getBoundingClientRect();
+    root.style.setProperty('--roster-left', -(left.right + 12) + 'px');
+    root.style.setProperty('--roster-right', innerWidth - right.left + 12 + 'px');
+  };
+  if (opening) measureTiles();
+  const transition = document.startViewTransition(() => {
+    if (rosterTransition !== transition) return;
+    update();
+    if (closing) measureTiles();
+  });
+  rosterTransition = transition;
+  transition.finished.finally(() => {
+    if (rosterTransition !== transition) return;
+    clearRosterMotion();
+  });
+}
 function navigateReview(view) {
   if (step !== 2 || busy || historyMoving) return;
   if (!view && history.state?.activityLog?.review && historySteps[historyPosition - 1] === 2) {
@@ -1065,10 +1107,12 @@ function navigateReview(view) {
     state.activityLog.review = view;
     history.pushState(state, '');
   }
-  reviewState.view = view;
-  resetReportFilter();
-  q('.app main').scrollTop = 0;
-  $('review-title').focus({ preventScroll: true });
+  switchReviewView(reviewState.view, view, () => {
+    reviewState.view = view;
+    resetReportFilter();
+    q('.app main').scrollTop = 0;
+    $('review-title').focus({ preventScroll: true });
+  });
 }
 function renderReport(keepFilter = false) {
   if (!keepFilter && !resetReportFilter) reviewState.order = [];
@@ -1960,6 +2004,14 @@ const historyState = (position, index) => ({
 });
 history.replaceState(historyState(0, -1), '');
 window.addEventListener('popstate', (event) => {
+  if (rosterTransition) {
+    // An interrupted snapshot rejects ready even though the navigation succeeded.
+    rosterTransition.ready.catch((error) => {
+      if (error.name !== 'AbortError') console.error(error);
+    });
+    rosterTransition.skipTransition();
+    clearRosterMotion();
+  }
   const entry = event.state?.activityLog;
   if (entry?.session !== historySession) {
     historyPosition = 0;
@@ -1983,7 +2035,9 @@ window.addEventListener('popstate', (event) => {
     historySteps[historyPosition] = 0;
     history.replaceState(historyState(historyPosition, 0), '');
   }
-  go(index, { fromHistory: true });
+  const restore = () => go(index, { fromHistory: true });
+  if (step === 2 && index === 2) switchReviewView(reviewState.view, entry.review || '', restore);
+  else restore();
 });
 function go(index, { fromHistory = false } = {}) {
   if (!Number.isInteger(index) || index < -1 || index >= stepNames.length) return;
