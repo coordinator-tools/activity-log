@@ -998,6 +998,11 @@ test('special activities add beyond mentor and coordinator caps, are reversible 
 test('OCR is lazy and matching entries pass both upload and submission checks', async () => {
   const { needsPdfOcr } = await import('../pdf-ocr.mjs');
   assert.equal(needsPdfOcr([]), true);
+  for (const label of ['1', '- 2 -', 'Page 1 of 10', '1 / 2', '제 3 쪽', '1페이지', '\u200b']) {
+    assert.equal(needsPdfOcr([...label].map((str) => ({ str }))), true, label);
+  }
+  for (const str of ['작성일', '2026', '10/17/2026', '2026년 11월 1일'])
+    assert.equal(needsPdfOcr([{ str }]), false);
   assert.equal(needsPdfOcr([{ str: '  ' }]), true);
   assert.equal(needsPdfOcr([{ str: '2026.10.01' }]), false);
   const r = paidRow('멘토', '2026-11', 1),

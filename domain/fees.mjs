@@ -109,6 +109,14 @@ function preparePerformance(files, mentors, coordinator, target, confirmed, part
       !f.records.length &&
       f.removedRows?.length,
   );
+  // Keys include all source values. Reuse them only within this prepared calculation.
+  const decisionKeys = new WeakMap();
+  function decisionKey(record, defaultChecked) {
+    if (!decisionKeys.has(record)) {
+      decisionKeys.set(record, (defaultChecked ? 'exclude:' : '') + feeRecordKey(record));
+    }
+    return decisionKeys.get(record);
+  }
   // Approval toggles only affect the monthly fee breakdown, never the source cells.
   return function calculate(approved = new Set()) {
     const fees = [],
@@ -146,7 +154,7 @@ function preparePerformance(files, mentors, coordinator, target, confirmed, part
         const automatic = label === '멘토링 활동';
         const defaultChecked = person === coordinator && label === '멘토링 활동(코디)';
         // Store only deviations from the default, separate from explicit approvals.
-        const key = automatic ? null : (defaultChecked ? 'exclude:' : '') + feeRecordKey(r);
+        const key = automatic ? null : decisionKey(r, defaultChecked);
         const included = automatic || defaultChecked !== approved.has(key);
         if (!automatic)
           confirmations.push({

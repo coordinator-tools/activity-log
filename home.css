@@ -35,6 +35,9 @@
   border-radius: 6px;
 }
 #home-title {
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
   font-size: clamp(32px, 3.2vw, 46px);
   font-weight: 730;
   letter-spacing: -0.048em;

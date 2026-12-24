@@ -1039,7 +1039,7 @@ $('review-continue').onclick = () => {
 // A checked replacement from step 2 already has a report, but no matching
 // table yet. Reuse the two independently across ordinary back/next visits.
 const reviewState = { view: '', order: [] };
-// Keep history entries synchronous. Only animate the transition between tiles and roster.
+// Keep history entries synchronous. Only animate the transition between tiles and detail views.
 let rosterTransition;
 function clearRosterMotion() {
   rosterTransition = null;
@@ -1049,8 +1049,8 @@ function clearRosterMotion() {
   root.style.removeProperty('--roster-right');
 }
 function switchReviewView(from, to, update) {
-  const opening = !from && to === '@all';
-  const closing = from === '@all' && !to;
+  const opening = !from && Boolean(to);
+  const closing = Boolean(from) && !to;
   if (
     !(opening || closing) ||
     !document.startViewTransition ||
@@ -2082,6 +2082,10 @@ function go(index, { fromHistory = false } = {}) {
   $('workspace').hidden = index === -1;
   $('home').dispatchEvent(new Event('activity:visibility'));
   if (index === -1) {
+    const name = $('coordinator').value.trim();
+    $('home-title').textContent = name
+      ? '안녕하세요 ' + name + ' 코디네이터님!'
+      : '안녕하세요 코디네이터님!';
     $('home-start-label').textContent = historyPosition > 0 ? '작업 이어하기' : '작업 시작';
     $('home-title').focus({ preventScroll: true });
     window.scrollTo(0, 0);

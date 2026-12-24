@@ -2,7 +2,47 @@ import { parseJournalText, journalWritingDates } from './core.mjs?v=07-23';
 import { emptyPdfTableRows } from './pdf-boxes.mjs?v=20261213-perf';
 // Lazy, same-origin OCR. Images and recognized text never leave this browser.
 export function needsPdfOcr(items) {
-  return !items.some((item) => String(item.str ?? '').trim());
+  // Scans can have a selectable page counter over an image-only journal.
+  let label = '';
+  for (const item of items) {
+    label += String(item.str ?? '').replace(/[\s\u200b\ufeff]/g, '');
+    if (label.length > 24) return false;
+  }
+  return (
+    !label ||
+    /^(?:[-–—]?\d{1,3}[-–—]?|(?:page)?\d{1,3}(?:of|\/)\d{1,3}|page\d{1,3}|제?\d{1,3}(?:쪽|페이지))$/i.test(
+      label,
+    )
+  );
+}
+
+// Trim only pure white margins outside the grid. Keep glyph padding and
+// leave the source pixel buffer untouched for empty-row detection.
+function textBounds({ data, width, height }, top, bottom) {
+  top = Math.max(0, top);
+  bottom = Math.min(height, bottom);
+  let left = width,
+    right = -1,
+    first = bottom,
+    last = top;
+  for (let y = top; y < bottom; y++) {
+    for (let x = 0, p = y * width * 4; x < width; x++, p += 4) {
+      if (data[p] === 255 && data[p + 1] === 255 && data[p + 2] === 255) continue;
+      left = Math.min(left, x);
+      right = Math.max(right, x);
+      first = Math.min(first, y);
+      last = y;
+    }
+  }
+  if (right < 0) return null;
+  left = Math.max(0, left - 24);
+  top = Math.max(top, first - 24);
+  return {
+    left,
+    top,
+    width: Math.min(width, right + 25) - left,
+    height: Math.min(bottom, last + 25) - top,
+  };
 }
 
 export function pdfDateColumn({ data, width, height }) {
@@ -243,8 +283,12 @@ export async function createPdfOcr(onProgress = () => {}) {
           }
           if (cells.length && cells.length === rows.length) {
             const top = body.at(-1).top + body.at(-1).height + 5;
-            const footer = await readRegion({ top, height: canvas.height - top });
-            const header = await readRegion({ top: 0, height: body[0].top - 5 });
+            const readBand = (start, end) => {
+              const bounds = textBounds(pixels, start, end);
+              return bounds ? readRegion(bounds) : { text: '', confidence: 0 };
+            };
+            const footer = await readBand(top, canvas.height);
+            const header = await readBand(0, body[0].top - 5);
             // The signature often appears on a separate final page.
             const datedFooter =
               footer.confidence >= 65 &&

@@ -575,3 +575,18 @@ test('a missing month-day separator immediately before activity hours is readabl
   assert.throws(() => parseJournalText('2026.02 30. (15:00~16:00)'));
   assert.throws(() => parseJournalText('2026.08 24 계획 수립 15:00~16:00'));
 });
+
+test('실적 엑셀은 XML 제어문자와 원래의 이스케이프 표기를 구분한다', () => {
+  const values = ['한글\u000b기관', '_x000B_', '줄\r\n바꿈\t문자', 'A&B<1>', '😃', '=1+2'];
+  const xml = xlsxBodyXML([{ cells: values.map((v) => ({ v, t: 's' })) }]);
+  for (const expected of [
+    '한글_x000B_기관',
+    '_x005F_x000B_',
+    '줄_x000D_\n바꿈\t문자',
+    'A&amp;B&lt;1&gt;',
+    '😃',
+    '=1+2',
+  ])
+    assert.ok(xml.includes(expected), expected);
+  assert.ok(!xml.includes('<f>'));
+});

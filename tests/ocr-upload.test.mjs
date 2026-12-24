@@ -275,3 +275,47 @@ test('당월 ZIP과 이월 단일 PDF는 읽은 내용과 일치하고 진행 �
   assert.equal(stages.length, 1);
   assert.match(stages[0], /PDF 준비 중/);
 });
+
+test('대량 업로드 중 추가 파일과 읽기 실패가 섞여도 중복 없이 끝까지 처리한다', async () => {
+  const completed = [],
+    failed = [];
+  let active = 0,
+    maxActive = 0,
+    idle = 0;
+  const queue = createUploadQueue({
+    key: (n) => String(n),
+    slots: 2,
+    async process(n) {
+      if (n % 11 === 0) throw Error('읽기 실패');
+      if (n % 3 === 0) return OCR_REQUIRED;
+      completed.push(n);
+    },
+    async processOcr(n) {
+      active++;
+      maxActive = Math.max(maxActive, active);
+      try {
+        await new Promise((resolve) => setTimeout(resolve, 0));
+        if (n % 7 === 0) throw Error('인식 실패');
+        completed.push(n);
+      } finally {
+        active--;
+      }
+    },
+    onIdle: () => idle++,
+    onError: (_, n) => failed.push(n),
+  });
+  const batch = Array.from({ length: 300 }, (_, i) => i + 1);
+  queue.enqueue(batch.slice(0, 150));
+  assert.deepEqual(queue.enqueue(batch.slice(100)), { added: 150, duplicates: 50 });
+  await queue.whenIdle();
+  assert.equal(idle, 1);
+  assert.equal(maxActive, 2);
+  assert.deepEqual(
+    [...completed, ...failed].sort((a, b) => a - b),
+    batch,
+  );
+  assert.deepEqual(
+    failed.sort((a, b) => a - b),
+    batch.filter((n) => n % 11 === 0 || n % 21 === 0),
+  );
+});

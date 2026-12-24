@@ -6,6 +6,17 @@ export const needsQuotePrefix = (cell) =>
   typeof cell.v === 'string' &&
   cell.t !== 'n' &&
   /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(cell.v.trim());
+// SpreadsheetML reserves _xHHHH_ for escaped characters. Protect literal
+// sequences first, then encode controls that XML 1.0 cannot represent.
+function spreadsheetText(value) {
+  const text = String(value ?? '').replace(/_(?=x[0-9a-f]{4}_)/gi, '_x005F_');
+  return escapeXML(
+    text.replace(
+      /[^\t\n\u0020-\uD7FF\uE000-\uFFFD\u{10000}-\u{10FFFF}]/gu,
+      (ch) => '_x' + ch.charCodeAt(0).toString(16).toUpperCase().padStart(4, '0') + '_',
+    ),
+  );
+}
 export function xlsxBodyXML(rows) {
   return rows
     .map((record, i) => {
@@ -18,7 +29,7 @@ export function xlsxBodyXML(rows) {
           if (c.v === null) return tag + '/>';
           if (c.t === 'n' && typeof c.v === 'number') return `${tag} t="n"><v>${c.v}</v></c>`;
           if (c.t === 'b') return `${tag} t="b"><v>${c.v ? 1 : 0}</v></c>`;
-          return `${tag} t="inlineStr"><is><t xml:space="preserve">${escapeXML(c.v)}</t></is></c>`;
+          return `${tag} t="inlineStr"><is><t xml:space="preserve">${spreadsheetText(c.v)}</t></is></c>`;
         })
         .join('');
       return `<row r="${number}" ht="20.1" customHeight="1">${cells}</row>`;

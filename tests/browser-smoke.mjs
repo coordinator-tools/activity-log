@@ -81,7 +81,7 @@ async function fixtures(w) {
         day === '2026.11.05' ? '1300' : '1400',
         '0100',
         'S',
-        '예시',
+        name === coord ? '예시\u000b기관' : '예시',
       ]);
     }
     const book = X.utils.book_new();
@@ -438,6 +438,10 @@ async function test() {
         d.activeElement === el('#home-title'),
       '홈 이동 및 이어하기 표시',
     );
+    check(
+      el('#home-title').textContent === '안녕하세요 ' + coord + ' 코디네이터님!',
+      '홈 인사말에 코디 이름 표시',
+    );
     click('#home-start');
     await until(() => !el('#workspace').hidden && !el('#step-' + index).hidden, '작업 단계 복귀');
     const restored = all('#file-list .file-row');
@@ -454,6 +458,7 @@ async function test() {
       !!q('#home .app-credit'),
     '홈 소개 슬라이드와 중복 안내 제거, 크레딧 유지',
   );
+  check(el('#home-title').textContent === '안녕하세요 코디네이터님!', '이름 설정 전 기본 인사말');
   const initial = d.documentElement.dataset.theme;
   click('#home-theme-toggle');
   check(d.documentElement.dataset.theme !== initial, '테마 전환');
@@ -666,11 +671,21 @@ async function test() {
     '전체 명단 열기',
   );
   d.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
-  await until(() => !el('#review-overview').hidden, 'Esc로 타일 복귀');
+  await until(
+    () => !el('#review-overview').hidden && !d.documentElement.dataset.rosterMotion,
+    'Esc로 타일 복귀',
+  );
   check(d.activeElement === el('#review-people'), '제출 명단 타일 포커스 복원');
   click('#review-grid .review-card');
+  await until(
+    () => !el('#review-tasks').hidden && !d.documentElement.dataset.rosterMotion,
+    '오류 상세 열기',
+  );
   click('#back');
-  await until(() => !el('#review-overview').hidden, '하단 이전으로 복귀');
+  await until(
+    () => !el('#review-overview').hidden && !d.documentElement.dataset.rosterMotion,
+    '하단 이전으로 복귀',
+  );
   check(d.activeElement.matches('.review-card'), '오류 타일 포커스 복원');
   click('#review-people');
   await until(
@@ -678,7 +693,10 @@ async function test() {
     '전체 명단 열기',
   );
   w.history.back();
-  await until(() => !el('#review-overview').hidden, '브라우저 뒤로 타일 복귀');
+  await until(
+    () => !el('#review-overview').hidden && !d.documentElement.dataset.rosterMotion,
+    '브라우저 뒤로 타일 복귀',
+  );
   click('#review-people');
   await until(
     () => el('#all-submissions').open && !d.documentElement.dataset.rosterMotion,
@@ -759,7 +777,10 @@ async function test() {
     '홈에서 복귀해도 제출 현황 필터 유지',
   );
   click('#review-return');
-  await until(() => !el('#review-overview').hidden, '전체 명단에서 카드 복귀');
+  await until(
+    () => !el('#review-overview').hidden && !d.documentElement.dataset.rosterMotion,
+    '전체 명단에서 카드 복귀',
+  );
   const stableUploads = files(),
     stableRows = all('#step-2 tbody tr');
   click('#back');
@@ -923,6 +944,15 @@ async function test() {
     '홈에서 복귀해도 이월·활동비 인정 및 동의 유지',
   );
   const output = await download('#excel-download');
+  if (window.captureTestWorkbook)
+    await window.captureTestWorkbook(Array.from(new Uint8Array(output.data)));
+  const exportedZip = await JSZip.loadAsync(output.data);
+  const sheetXml = await exportedZip.file('xl/worksheets/sheet2.xml').async('string');
+  check(
+    !new DOMParser().parseFromString(sheetXml, 'application/xml').querySelector('parsererror') &&
+      sheetXml.includes('예시_x000B_기관'),
+    '제어문자가 포함된 소속도 정상적인 실적 XML로 저장',
+  );
   const workbook = XLSX.read(output.data, { type: 'array' });
   const rows = workbook.SheetNames.flatMap((sheet) =>
     XLSX.utils.sheet_to_json(workbook.Sheets[sheet], { header: 1, raw: true, blankrows: false }),
@@ -1094,6 +1124,10 @@ async function test() {
   await until(() => !el('#step-2').hidden, '미제출 명단 확인 후 검토 복귀');
   if (q('#month-alert[open]')) click('#month-alert-keep');
   click('#review-grid [data-type="미제출"]');
+  await until(
+    () => !el('#review-tasks').hidden && !d.documentElement.dataset.rosterMotion,
+    '오류 상세 열기',
+  );
   const quick = all('.review-task').find((row) => row.textContent.includes(mentor));
   check(
     !!quick?.querySelector('input[type=file]') && quick.textContent.includes('한글·PDF 추가'),
@@ -1113,7 +1147,10 @@ async function test() {
     '잘못 추가한 파일 되돌리기',
   );
   click('#review-return');
-  await until(() => !el('#review-overview').hidden, '미제출에서 카드 복귀');
+  await until(
+    () => !el('#review-overview').hidden && !d.documentElement.dataset.rosterMotion,
+    '미제출에서 카드 복귀',
+  );
   click('#review-people');
   await until(
     () => el('#all-submissions').open && !d.documentElement.dataset.rosterMotion,
@@ -1189,7 +1226,10 @@ async function test() {
   );
   click('#detail-close');
   click('#review-return');
-  await until(() => !el('#review-overview').hidden, '명단 닫기');
+  await until(
+    () => !el('#review-overview').hidden && !d.documentElement.dataset.rosterMotion,
+    '명단 닫기',
+  );
   click('#back');
   await until(() => !el('#step-1').hidden, '작성일 검증 재업로드 준비');
   click('#clear-files');
@@ -1224,6 +1264,10 @@ async function test() {
   await until(() => !el('#step-2').hidden, '작성일 카드 진입');
   const dateCard = '#review-grid [data-type="작성일 오류"]';
   click(dateCard);
+  await until(
+    () => !el('#review-tasks').hidden && !d.documentElement.dataset.rosterMotion,
+    '오류 상세 열기',
+  );
   check(
     el('#review-tasks').textContent.includes('31') && !!q('.task-action[data-kind=journal]'),
     '작성일 상세와 한글 교체 대상',
@@ -1233,9 +1277,14 @@ async function test() {
   );
   await until(idle, '카드에서 작성일 수정본 재검사');
   click('#review-return');
-  await until(() => !el('#review-overview').hidden, '카드 목록 복귀');
+  await until(
+    () => !el('#review-overview').hidden && !d.documentElement.dataset.rosterMotion,
+    '카드 목록 복귀',
+  );
   check(
-    el(dateCard).textContent.includes('확인 완료') && files().length === 2,
+    d.activeElement === el(dateCard) &&
+      el(dateCard).textContent.includes('확인 완료') &&
+      files().length === 2,
     '수정 완료 카드 위치와 파일 수 유지',
   );
   click('#undo-revision');

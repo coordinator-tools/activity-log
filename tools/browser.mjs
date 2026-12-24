@@ -1,6 +1,6 @@
 import { createServer } from 'node:http';
 import { once } from 'node:events';
-import { readFile } from 'node:fs/promises';
+import { readFile, mkdir, writeFile } from 'node:fs/promises';
 import { extname } from 'node:path';
 import { chromium } from 'playwright-core';
 import manifest from './site.json' with { type: 'json' };
@@ -44,13 +44,24 @@ try {
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   const origin = 'http://127.0.0.1:' + server.address().port;
-  await page.route('**/*', (route) => {
+  await page.context().route('**/*', (route) => {
     const url = new URL(route.request().url());
-    if (url.origin === origin || !url.protocol.startsWith('http')) return route.continue();
+    if (
+      !url.protocol.startsWith('http') ||
+      (url.origin === origin && route.request().method() === 'GET')
+    )
+      return route.continue();
     errors.push('Unexpected request ' + url.origin);
     return route.abort();
   });
+  if (process.argv.includes('--excel')) {
+    await mkdir('test-results', { recursive: true });
+    await page.exposeFunction('captureTestWorkbook', (bytes) =>
+      writeFile('test-results/synthetic-export.xlsx', Buffer.from(bytes)),
+    );
+  }
   await page.goto(origin + '/tests/browser-smoke.html');
+  if (process.argv.includes('--ocr')) await (await import('./ocr-check.mjs')).runOcrCheck(page);
   await page.click('#start');
   await page.waitForFunction(
     () => /PASS|FAIL/.test(document.querySelector('#report').innerText),

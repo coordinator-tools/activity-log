@@ -2781,15 +2781,15 @@ html:has(#help-dialog[open]) {
   color: var(--text);
 }
 
-/* The header and footer stay in place as the overview opens around the roster. */
+/* The header and footer stay in place as the overview opens around the selected detail view. */
 :root[data-roster-motion] #review-people {
   view-transition-name: roster-entry;
 }
 :root[data-roster-motion] #review-overview .review-choice {
   view-transition-name: review-categories;
 }
-:root[data-roster-motion] #step-2 .review-extras {
-  view-transition-name: roster-table;
+:root[data-roster-motion] #step-2 :is(.review-extras, #review-tasks):not([hidden]) {
+  view-transition-name: review-detail;
 }
 :root[data-roster-motion]::view-transition-old(root) {
   animation: none;
@@ -2808,21 +2808,32 @@ html:has(#help-dialog[open]) {
 }
 ::view-transition-old(roster-entry),
 ::view-transition-old(review-categories) {
-  animation: roster-slide 610ms cubic-bezier(0.42, 0, 0.58, 1) both;
+  animation:
+    roster-slide 610ms cubic-bezier(0.42, 0, 0.58, 1) both,
+    roster-fade 490ms ease-in-out both;
 }
 ::view-transition-new(roster-entry),
 ::view-transition-new(review-categories) {
-  animation: roster-slide 610ms cubic-bezier(0.42, 0, 0.58, 1) 70ms reverse both;
+  animation:
+    roster-slide 610ms cubic-bezier(0.42, 0, 0.58, 1) 70ms reverse both,
+    roster-fade 490ms ease-in-out 190ms reverse both;
 }
-::view-transition-new(roster-table) {
+::view-transition-new(review-detail) {
   animation: roster-appear 440ms ease-in-out 240ms both;
 }
-::view-transition-old(roster-table) {
+::view-transition-old(review-detail) {
   animation: roster-appear 440ms ease-in-out reverse both;
 }
 @keyframes roster-slide {
   to {
     transform: translateX(var(--slide-x));
+  }
+}
+@keyframes roster-fade {
+  from {
+    opacity: 1;
+  }
+  to {
     opacity: 0;
   }
 }

@@ -190,13 +190,14 @@ function submissionFiles(monthly, target, confirmed) {
 export function journalDownloadFiles(files, people, target, month, confirmed = new Set()) {
   if (month > target) throw Error('미래 월의 활동일지는 다운로드할 수 없습니다.');
   const selected = [];
+  const byOwner = groupBy(
+    files.filter((f) => f.info.kind === 'journal'),
+    (f) => f.info.person,
+  );
   for (const person of people) {
-    const own = files.filter(
-      (f) =>
-        f.info.kind === 'journal' && f.info.person === person && journalMonth(f, target) === month,
-    );
-    if (!own.length) continue;
     if (month < target && !confirmed.has(carryoverKey(person, month))) continue;
+    const own = (byOwner.get(person) || []).filter((f) => journalMonth(f, target) === month);
+    if (!own.length) continue;
     const item = selectJournal(own),
       file = item.file;
     if (!file) throw Error(`${person}: ${month} 최종 일지를 한 개만 남겨주세요.`);

@@ -106,3 +106,14 @@ test('핵심 모듈의 공개 인터페이스는 v2.5.3과 같다', () => {
     'xlsxBodyXML',
   ]);
 });
+
+test('일지 화면은 폼 전송과 기준 주소 변경을 차단하고 참조 주소를 보내지 않는다', () => {
+  const html = read('index.html');
+  for (const policy of [
+    "base-uri 'none'",
+    "form-action 'none'",
+    "connect-src 'self' blob:",
+    'name="referrer" content="no-referrer"',
+  ])
+    assert.ok(html.includes(policy), policy);
+});
