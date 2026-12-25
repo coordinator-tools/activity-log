@@ -12,7 +12,7 @@ import {
   loadReaders,
   loadLibrary,
 } from './upload-queue.mjs?v=06-11';
-import './help.mjs?v=07-17';
+import './help.mjs?v=07-31';
 import { buildPdfDownload } from './convert.mjs?v=06-11';
 import {
   carryoverStatus,
@@ -643,7 +643,7 @@ function fileRow(f) {
     owner.textContent = '통합 실적 · ' + new Set(f.records.map((r) => r.person)).size + '명';
   else if (!f.info.person) owner.append(ownerSelect(f, row));
   else owner.textContent = f.info.person;
-  owner.prepend(node('span', '담당자', 'owner-label'));
+  owner.prepend(node('span', '멘토', 'owner-label'));
   const reading = fileReadingStatus(f),
     detail = node('div', undefined, 'file-reading-detail');
   const failure = reading.issues[0],
@@ -862,6 +862,28 @@ async function analyzeUpload(file, slot, reportProgress) {
   if (isConsolidatedExcel(f)) f.info.canonical = f.file.name;
   return f;
 }
+function alertMissingMentors() {
+  if (step !== 1 || busy) return;
+  const pending = Array.from($('file-list').querySelectorAll('.file-assign'));
+  if (!pending.length) return;
+  $('mentor-alert-desc').textContent =
+    '파일 ' +
+    pending.length +
+    '개에서 멘토를 찾지 못했습니다. 파일 목록의 ‘멘토’ 열에서 각 파일을 제출한 멘토를 선택해주세요.';
+  $('mentor-alert-files').replaceChildren(
+    ...pending.map((select) =>
+      node('li', select.closest('.file-row').querySelector('.file-name').textContent),
+    ),
+  );
+  $('mentor-alert').showModal();
+}
+$('mentor-alert-go').onclick = () => {
+  $('mentor-alert').close();
+  $('upload-files').open = true;
+  const first = $('file-list').querySelector('.file-assign');
+  first?.focus({ preventScroll: true });
+  first?.scrollIntoView({ block: 'center' });
+};
 const uploadQueue = createUploadQueue({
   exists: (file) =>
     files.some(
@@ -896,6 +918,7 @@ const uploadQueue = createUploadQueue({
     setBusy(false);
     adaptLabels();
     renderFiles(true);
+    alertMissingMentors();
     const extra = [
       ...uploadStats.normalizedDuplicates.map((name) => `${name}: 이름 정리 후 중복`),
       uploadStats.duplicates
@@ -2100,6 +2123,7 @@ function go(index, { fromHistory = false } = {}) {
       .querySelector('h1')
       .focus({ preventScroll: true });
     window.scrollTo(0, 0);
+    if (index === 1) alertMissingMentors();
     return;
   }
   syncContext();
@@ -2145,6 +2169,7 @@ function go(index, { fromHistory = false } = {}) {
     .querySelector('h1')
     .focus({ preventScroll: true });
   window.scrollTo(0, 0);
+  if (index === 1) alertMissingMentors();
   if (index === 2) {
     const entry = history.state?.activityLog;
     if (!reviewState.view && entry?.returnTile) {

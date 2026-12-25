@@ -723,6 +723,20 @@ button:disabled,
 #clear-files:hover:not(:disabled) {
   background: var(--danger-soft);
 }
+#mentor-alert-files {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  max-height: 32vh;
+  overflow: auto;
+  color: var(--text);
+}
+#mentor-alert-files li {
+  padding: 8px 0;
+  border-top: 1px solid var(--rule);
+  overflow-wrap: anywhere;
+}
+#mentor-alert,
 #clear-files-dialog {
   max-width: min(480px, calc(100% - 24px));
 }

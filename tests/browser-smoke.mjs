@@ -576,6 +576,26 @@ async function test() {
     files.forEach((file) => data.items.add(file));
     return data;
   };
+  const unmatched = Array.from(
+    { length: 6 },
+    (_, i) => new w.File([current], '미등록' + i + '(11월).' + current.name.split('.').pop()),
+  );
+  el('#files').files = bundle(unmatched).files;
+  el('#files').dispatchEvent(new w.Event('change', { bubbles: true }));
+  await until(idle, '미지정 파일 6개 업로드');
+  const alertBox = el('#mentor-alert');
+  const bounds = alertBox.getBoundingClientRect();
+  check(
+    alertBox.matches(':modal') &&
+      bounds.width > 0 &&
+      Math.abs(bounds.y + bounds.height / 2 - w.innerHeight / 2) < 2 &&
+      all('#mentor-alert-files li').length === 6 &&
+      el('#mentor-alert-desc').textContent.includes('파일 6개'),
+    '미지정 파일 6개가 화면 중앙 팝업에 표시됨',
+  );
+  click('#mentor-alert-go');
+  click('#clear-files');
+  click('#clear-files-confirm');
   const badName = '가멘토(11월).xlsx';
   el('#files').files = bundle([new w.File(['unknown format'], badName)]).files;
   el('#files').dispatchEvent(new w.Event('change', { bubbles: true }));
@@ -627,7 +647,19 @@ async function test() {
     '분석 중 추가 드롭 및 파일명 정리 후 중복 제외',
   );
   check(el('#upload-files').open, '담당자 선택이 필요한 목록 자동 열기');
+  check(
+    el('.file-columns').children[2].textContent === '멘토' &&
+      el('#mentor-alert').open &&
+      el('#mentor-alert-desc').textContent.includes('파일 1개'),
+    '업로드 완료 시 멘토 미지정 파일 수 안내',
+  );
+  click('#mentor-alert-go');
+  check(
+    !el('#mentor-alert').open && d.activeElement === el('#file-list select'),
+    '첫 멘토 선택란으로 이동',
+  );
   enter('#file-list select', mentor, 'change');
+  check(!el('#mentor-alert').open, '멘토 선택 후 안내 해제');
   check(
     !q('#file-list select') &&
       files().every((row) => row.textContent.includes('건') && !row.textContent.includes('0건')),
@@ -1051,6 +1083,10 @@ async function test() {
   el('#files').files = bundle([original]).files;
   el('#files').dispatchEvent(new w.Event('change', { bubbles: true }));
   await until(idle, '한글 원본 다시 읽기');
+  if (q('#file-list .file-assign')) {
+    check(el('#mentor-alert').matches(':modal'), '한글 원본 다시 읽기 시 미지정 팝업');
+    click('#mentor-alert-go');
+  }
   click('#next');
   await until(() => !el('#step-2').hidden, '파일 변경 후 제출 현황');
   check(!q('.roster .carry-applied'), '교체한 멘토 자료의 이월 확인 초기화');
@@ -1064,6 +1100,10 @@ async function test() {
   click('#sidebar-toggle');
   click('#steps button[data-step="1"]');
   await until(() => !el('#step-1').hidden, '전체 삭제할 목록으로 이동');
+  if (q('#file-list .file-assign')) {
+    check(el('#mentor-alert').matches(':modal'), '전체 삭제할 목록으로 이동 시 미지정 팝업');
+    click('#mentor-alert-go');
+  }
   click('#clear-files');
   click('#clear-files-confirm');
   check(
