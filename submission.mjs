@@ -546,9 +546,7 @@ function renderTasks(
       );
       people.querySelector('.overview-name').innerHTML = icon('users') + '전체 제출 현황';
       people.querySelector('.overview-link').innerHTML = '전체 명단 보기' + icon('chevron-right');
-      find('review-prompt').textContent = groups.size
-        ? '확인할 항목을 선택하세요'
-        : '확인할 사항이 없습니다.';
+      find('review-prompt').textContent = groups.size ? '확인할 항목' : '확인할 항목이 없어요';
       grid.replaceChildren();
       for (const type of order) {
         const n = groups.get(type)?.length || 0;
@@ -576,7 +574,7 @@ function renderTasks(
     lead.textContent = entries.length
       ? view === '이월 확인'
         ? '이번 실적과 활동비에 포함할 이전 달 활동을 확인하세요.'
-        : '파일을 해당 행에 하나씩 끌어놓거나 버튼으로 선택하세요. 이름을 누르면 상세 내용을 볼 수 있어요.'
+        : '이름을 누르면 자세히 볼 수 있어요. 수정한 파일은 해당 줄에 끌어놓으세요.'
       : '이 항목에 남은 문제가 없습니다.';
     if (!entries.length) list.append(button('다른 항목 보기', 'outline', () => navigate('')));
     for (const { row, finding } of entries) {

@@ -27,7 +27,7 @@
   grid-template-columns: repeat(2, var(--tile));
   gap: 6px;
   width: fit-content;
-  margin: 0 auto 28px;
+  margin: 0 auto 24px;
 }
 #home .welcome-intro .mark b {
   width: var(--tile);
@@ -38,7 +38,7 @@
   word-break: keep-all;
   overflow-wrap: anywhere;
   text-wrap: balance;
-  font-size: clamp(32px, 3.2vw, 46px);
+  font-size: clamp(30px, 3vw, 42px);
   font-weight: 730;
   letter-spacing: -0.048em;
   line-height: 1.28;
@@ -48,23 +48,25 @@
 }
 #home .welcome-intro p {
   font-size: clamp(16px, 1.4vw, 19px);
-  margin-top: 12px;
+  margin: 12px auto 0;
+  line-height: 1.6;
+  text-wrap: balance;
   letter-spacing: -0.025em;
   color: var(--secondary);
 }
 #home .welcome-start {
-  margin-top: 36px;
+  margin-top: 32px;
   display: flex;
   justify-content: center;
 }
 #home-start {
   height: 54px;
-  min-width: 230px;
+  width: min(100%, 288px);
   max-width: 320px;
   gap: 14px;
   font-size: 17px;
   letter-spacing: -0.02em;
-  border-radius: var(--radius-md);
+  border-radius: 14px;
 }
 #home-start svg {
   width: 20px;

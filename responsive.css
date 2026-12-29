@@ -327,15 +327,6 @@ summary {
     height: 44px;
     padding-inline: 12px;
   }
-  .settings {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    flex: 1;
-  }
-  .settings > * {
-    min-width: 0;
-  }
-  .settings input,
   .file-assign,
   .add-mentor input {
     width: 100%;
@@ -638,22 +629,6 @@ summary {
     width: 100%;
     height: 52px;
   }
-  .settings-panel {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--gap-1);
-  }
-  .settings {
-    gap: var(--gap-3);
-    grid-template-columns: minmax(0, 1fr) minmax(154px, 1.05fr);
-  }
-  .settings input {
-    padding-inline: 10px;
-  }
-  .settings input[type="month"] {
-    padding-inline: 8px;
-    appearance: auto;
-  }
   #coordinator:not(:placeholder-shown) {
     padding-right: 44px;
   }
@@ -704,8 +679,32 @@ summary {
     width: 100%;
     grid-column: 1/-1;
   }
+  #step-1.has-files .dropzone {
+    display: flex;
+    gap: 10px;
+    padding: 14px;
+  }
+  #step-1.has-files .dropzone .upload-icon {
+    display: none;
+  }
+  #step-1.has-files .dropzone-copy {
+    min-width: 0;
+  }
+  #step-1.has-files #choose-files {
+    width: auto;
+    flex: none;
+    padding: 0 12px;
+  }
+  #step-1.has-files .dropzone[aria-busy="false"] h2 {
+    display: none;
+  }
+  #step-1.has-files #file-formats {
+    text-wrap: balance;
+    font-size: 13px;
+    margin-top: 0;
+  }
   #upload-status:not(:empty) {
-    padding: 12px 0 0;
+    padding: 0;
     display: block;
   }
   .file-row {
@@ -713,6 +712,20 @@ summary {
     grid-template-areas: "icon file type remove" "owner owner owner owner" "info info info info";
     gap: 6px 9px;
     padding: 10px 14px 15px;
+  }
+  .file-row:not(:has(.file-assign, .status-badge.warning)) {
+    grid-template-areas: "icon file type remove" "owner owner info info";
+    row-gap: 8px;
+  }
+  .file-row:not(:has(.file-assign, .status-badge.warning)) .file-reading-detail {
+    border: 0;
+    margin: 0;
+    padding: 0;
+    justify-self: end;
+  }
+  .file-row:not(:has(.file-assign, .status-badge.warning)) .file-owner {
+    min-width: 0;
+    overflow-wrap: anywhere;
   }
   .file-row .remove {
     margin-right: -9px;
@@ -1118,9 +1131,6 @@ summary {
   }
 }
 @media (max-width: 379px) {
-  .settings {
-    grid-template-columns: 1fr;
-  }
   .stat .label {
     font-size: 12px;
   }
@@ -1304,20 +1314,9 @@ summary {
   .app .page-heading {
     height: auto;
   }
-  #step-1 .file-panel-heading {
-    height: auto;
-    flex-wrap: wrap;
-    gap: 4px 8px;
-  }
-  .file-panel-heading p {
-    flex: 1;
-  }
   .task-action,
   #edit-roster {
     min-height: 44px;
-  }
-  .required-guide {
-    padding: 14px 16px;
   }
   #fee-file-guide {
     min-height: 44px;
@@ -1355,18 +1354,6 @@ summary {
   }
   #step-0 #mentor-count {
     font-size: 15px;
-  }
-  #step-1 .dropzone:not(.dragging) {
-    border-style: dashed;
-  }
-  #step-1 .file-panel-heading {
-    padding-block: 6px;
-  }
-  #step-1 .file-panel-heading p {
-    font-size: 13px;
-  }
-  #step-1 .file-panel-heading button {
-    padding-inline: 4px;
   }
   .disclosure > summary,
   #correction-details {

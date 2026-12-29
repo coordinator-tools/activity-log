@@ -464,14 +464,29 @@ async function test() {
   check(d.documentElement.dataset.theme !== initial, '테마 전환');
   click('#home-theme-toggle');
   await inspectPage(-1, '홈');
-  click('#home-start');
   const now = new Date();
-  now.setDate(1);
-  now.setMonth(now.getMonth() - 1);
+  now.setDate(now.getDate() + 7);
   check(
     el('#month').value === now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0'),
-    '지난달 기본값',
+    '로컬 날짜에서 7일 뒤의 제출 연월 기본값',
   );
+  const LocalDate = w.Date;
+  try {
+    w.Date = class extends LocalDate {
+      constructor(...args) {
+        super(...(args.length ? args : [2026, 11, 25, 0, 0]));
+      }
+    };
+    click('#home-start');
+    check(
+      el('#month').value === '2027-01' &&
+        el('#roster-month').textContent === '2027년 1월' &&
+        el('#current-month').textContent === '2027년 1월',
+      '12월 25일 자정에 작업을 시작하면 다음 해 1월로 갱신',
+    );
+  } finally {
+    w.Date = LocalDate;
+  }
   enter('#month', '2026-11', 'change');
   const chooseMonth = (month) => {
     click('#month-switch');
@@ -504,6 +519,12 @@ async function test() {
   click('#month-year-prev');
   click('#month-options [data-month="11"]');
   check(el('#add-mentor').disabled && !q('#step-0 .primary'), '빈 입력 비활성 및 다음 버튼만 강조');
+  check(
+    el('#month').hidden &&
+      el('#roster-month').getClientRects().length &&
+      !el('#mentor-count').getClientRects().length,
+    '첫 등록 시 본문 연월 선택 하나만 표시하고 빈 인원수 숨김',
+  );
   enter('#coordinator', coord);
   check(
     q('.mentor-card.is-coordinator .coordinator-badge') && !q('.mentor-card.is-coordinator button'),
@@ -646,7 +667,13 @@ async function test() {
     files().length === 6 && el('#upload-status').textContent.includes('중복'),
     '분석 중 추가 드롭 및 파일명 정리 후 중복 제외',
   );
-  check(el('#upload-files').open, '담당자 선택이 필요한 목록 자동 열기');
+  check(el('#upload-files').open, '멘토 선택이 필요한 목록 자동 열기');
+  const duplicateList = el('#upload-status details');
+  check(
+    !duplicateList.open && duplicateList.querySelector('summary').textContent.includes('2개'),
+    '업로드 중복 건수와 접힌 파일 상세',
+  );
+
   check(
     el('.file-columns').children[2].textContent === '멘토' &&
       el('#mentor-alert').open &&
@@ -660,6 +687,9 @@ async function test() {
   );
   enter('#file-list select', mentor, 'change');
   check(!el('#mentor-alert').open, '멘토 선택 후 안내 해제');
+  click('#upload-status summary');
+  check(duplicateList.open && duplicateList.textContent.includes('→'), '이름 정리 전후 확인');
+  click('#upload-status summary');
   check(
     !q('#file-list select') &&
       files().every((row) => row.textContent.includes('건') && !row.textContent.includes('0건')),
@@ -1151,7 +1181,11 @@ async function test() {
   check(
     el('#fee-missing').open &&
       el('#fee-missing-title').textContent === '미제출 2명' &&
-      el('#fee-missing-names').textContent === coord + '(코디), ' + mentor &&
+      all('#fee-missing-names li > span')
+        .map((item) => item.textContent)
+        .join() === [coord, mentor].join() &&
+      el('#fee-missing-names li:first-child small').textContent === '코디' &&
+      !q('#fee-missing-names li:last-child small') &&
       !q('#fee-rows tr'),
     '미제출 명단에 파일 없는 코디와 엑셀만 낸 멘토 표시',
   );

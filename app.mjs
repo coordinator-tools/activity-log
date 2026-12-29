@@ -1,5 +1,5 @@
 import { $, node, icon, statusBadge, notice, copyPlainText } from './ui/dom.mjs';
-import { prepareDetailDialog, reviewFold, reviewItem, showDetails } from './ui/details.mjs';
+import { prepareDetailDialog, reviewFold, reviewItem, showDetails } from './ui/details.mjs?v=2.7.0';
 import { installSupport } from './ui/support.mjs';
 import { createPdfOcr } from './pdf-ocr.mjs?v=07-23';
 import { journalText, xml, elements } from './journal-reader.mjs?v=07-23';
@@ -49,7 +49,7 @@ import {
   revisionExtensions,
   checkRevisionType,
   reviseFiles,
-} from './submission.mjs?v=07-26';
+} from './submission.mjs?v=2.7.0';
 import './home.mjs?v=07-23';
 
 const q = (selector) => document.querySelector(selector);
@@ -76,8 +76,7 @@ touchLayout.addEventListener('change', adaptLabels);
 
 const freshMonth = () => {
   const d = new Date();
-  d.setDate(1);
-  d.setMonth(d.getMonth() - 1);
+  d.setDate(d.getDate() + 7);
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
 };
 const settingsKey = 'mentoring-coordinator-v1';
@@ -172,7 +171,7 @@ outputTile(
   '다운로드',
 );
 outputTile($('copy-fees'), 'amount', '활동비', '금액만 세로로 복사', '금액 복사');
-outputTile($('copy-cafe'), 'file-text', '카페 게시글', '멘토 명단과 특이사항 양식', '게시글 복사');
+outputTile($('copy-cafe'), 'file-text', '카페 게시글', '멘토 명단과 특이사항', '게시글 복사');
 function clearOutputFeedback() {
   for (const item of document.querySelectorAll('.output-feedback p:not(.error)'))
     item.textContent = '';
@@ -233,8 +232,12 @@ $('coordinator').value = typeof saved.coordinator === 'string' ? saved.coordinat
 const monthInput = $('month'),
   monthSwitch = $('month-switch'),
   rosterMonth = $('roster-month');
-let appliedMonth = freshMonth();
-monthInput.value = appliedMonth;
+let appliedMonth;
+function setDefaultMonth() {
+  appliedMonth = freshMonth();
+  monthInput.value = appliedMonth;
+}
+setDefaultMonth();
 const participants = () => participantNames(mentors, $('coordinator').value);
 const saveInfo = $('save-info-trigger'),
   saveTip = $('save-tip');
@@ -279,7 +282,8 @@ saveInfo.onfocus = () => {
   saveTip.hidden = false;
 };
 saveInfo.parentElement.addEventListener('pointerenter', () => {
-  saveTip.hidden = false;
+  // On narrow screens the edit button can move under the pointer when the form opens.
+  if (matchMedia('(min-width: 721px) and (hover: hover)').matches) saveTip.hidden = false;
 });
 saveInfo.parentElement.addEventListener('pointerleave', () => {
   if (!saveTipPinned && document.activeElement !== saveInfo) closeSaveTip();
@@ -321,8 +325,8 @@ function syncDownloadGate() {
   $('fee-file-guide').classList.toggle('guide-confirmed', guideConfirmed);
   $('fee-guide-action').textContent = guideConfirmed ? '안내 다시 보기' : '필수 안내 열기';
   $('guide-gate-status').textContent = guideConfirmed
-    ? '안내 확인 완료 · 제출 전 모든 파일을 직접 재점검하세요.'
-    : '필수 안내를 읽고 동의하면 다운로드할 수 있어요.';
+    ? '확인 완료 · 제출 전 모든 파일을 직접 점검해주세요.'
+    : '안내를 읽고 동의하면 다음 단계로 넘어갈 수 있어요.';
 }
 function setBusy(value) {
   busy = value;
@@ -356,12 +360,7 @@ let editingRoster = !(
 function showRosterMode() {
   const canFinish = !!$('coordinator').value.trim();
   const editing = editingRoster || !canFinish;
-  $('roster-title').textContent = editing
-    ? '이번 달 담당 멘토를 등록하세요'
-    : '이번 달 담당 멘토가 맞나요?';
-  $('roster-lead').textContent = editing
-    ? '코디 이름과 제출 연월을 확인하고 멘토를 추가하세요.'
-    : '명단이 맞으면 바로 일지 파일을 넣으세요. 변경 사항은 명단 수정에서 반영할 수 있어요.';
+  $('roster-title').textContent = editing ? '담당 멘토를 등록해주세요' : '담당 멘토가 맞나요?';
   $('step-0').classList.toggle('editing', editing);
   for (const id of ['roster-settings', 'mentor-form', 'entry-hint']) $(id).hidden = !editing;
   $('edit-roster').hidden = editing && !canFinish;
@@ -380,6 +379,7 @@ $('edit-roster').onclick = () => {
   notice('mentor-error', '');
   showRosterMode();
   if (editingRoster) mentorInput.focus();
+  else closeSaveTip();
 };
 
 const mentorNames = () => mentorInput.value.split(/[,，\s]+/).filter(Boolean);
@@ -388,7 +388,7 @@ function syncMentorButton() {
   $('add-mentor').disabled = busy || !draft;
   $('entry-hint').textContent = draft
     ? '아직 등록 전이에요. Enter 또는 추가를 눌러주세요.'
-    : 'Enter로 추가 · 쉼표 또는 띄어쓰기로 일괄 등록';
+    : '쉼표나 띄어쓰기로 여러 명을 한 번에 추가할 수 있어요.';
 }
 function renderMentors() {
   showRosterMode();
@@ -426,6 +426,7 @@ function renderMentors() {
     grid.append(card);
   }
   const count = people.length - (own ? 1 : 0);
+  $('mentor-count').closest('.section-heading').hidden = !people.length;
   $('mentor-count').replaceChildren(
     '멘토 ' + count + '명 · ' + (own ? '코디 포함 ' : ''),
     node('strong', '총 ' + people.length + '명'),
@@ -566,16 +567,21 @@ function syncFileCounts() {
     '개';
   if (busy) return;
   const checks = $('file-list').querySelectorAll('.status-badge.warning').length;
-  if (checks || $('file-list').querySelector('.file-assign')) panel.open = true;
+  const unassigned = $('file-list').querySelectorAll('.file-assign').length;
+  if (checks || unassigned) panel.open = true;
   $('step-1').classList.toggle('has-files', !!renderedCount);
   $('upload-title').textContent = renderedCount
-    ? '파일 ' + renderedCount + '개를 분류했어요'
-    : '받은 일지를 한 번에 넣어주세요';
-  $('upload-lead').textContent = renderedCount
-    ? checks
-      ? '읽지 못한 파일이 ' + checks + '개 있습니다. 아래 파일 목록을 확인하세요.'
-      : '다음 단계에서 빠진 파일과 일지 내용을 확인할 수 있어요.'
-    : '한글·PDF와 엑셀을 섞어 넣어도 멘토별로 나눠드려요.';
+    ? '파일 ' + renderedCount + '개를 받았어요'
+    : '일지를 넣어주세요';
+  const pending = [
+    unassigned && '멘토 선택 ' + unassigned + '개',
+    checks && '읽기 실패 ' + checks + '개',
+  ].filter(Boolean);
+  $('upload-lead').textContent = !renderedCount
+    ? '한글, PDF, 엑셀 파일을 한 번에 넣으면 멘토별로 분류해요.'
+    : pending.length
+      ? pending.join(' · ') + ' — 파일 목록을 확인해주세요.'
+      : '다음 단계에서 빠진 파일과 일지 내용을 확인해요.';
   $('choose-files').textContent = renderedCount ? '파일 더 넣기' : '파일 선택';
   $('choose-files').classList.toggle('secondary-upload', !!renderedCount);
   if (step === 1) {
@@ -919,21 +925,32 @@ const uploadQueue = createUploadQueue({
     adaptLabels();
     renderFiles(true);
     alertMissingMentors();
-    const extra = [
-      ...uploadStats.normalizedDuplicates.map((name) => `${name}: 이름 정리 후 중복`),
-      uploadStats.duplicates
-        ? `중복 ${uploadStats.duplicates}개 제외 · 수정본은 일지 검토에서 교체해주세요.`
-        : '',
-      uploadStats.rejected.length ? `지원하지 않는 파일: ${uploadStats.rejected.join(', ')}` : '',
-      ...uploadStats.errors,
-    ].filter(Boolean);
-    notice(
-      'upload-status',
-      `${uploadStats.added}개 파일을 추가했습니다.${extra.length ? ' ' + extra.join(' · ') : ''}`,
-      !!uploadStats.rejected.length || !!uploadStats.errors.length,
-    );
+    showUploadResult(uploadStats);
   },
 });
+function showUploadResult({ added, duplicates, normalizedDuplicates, rejected, errors }) {
+  const messages = [
+    added && added < files.length ? '파일 ' + added + '개를 추가했어요.' : '',
+    rejected.length ? '지원하지 않는 파일 · ' + rejected.join(', ') : '',
+    ...errors,
+  ].filter(Boolean);
+  notice('upload-status', messages.join('\n'), !!(rejected.length || errors.length));
+  if (!duplicates) return;
+  const status = $('upload-status');
+  status.classList.add('warning');
+  const summary = '중복 파일 ' + duplicates + '개를 제외했어요';
+  if (!normalizedDuplicates.length) {
+    status.append(node('p', summary + '. 수정본은 일지 검토에서 교체해주세요.'));
+    return;
+  }
+  const details = node('details');
+  details.append(
+    node('summary', summary),
+    node('p', '이름 정리 후 중복된 파일이에요. 수정본은 일지 검토에서 교체해주세요.'),
+  );
+  for (const name of normalizedDuplicates) details.append(node('p', name));
+  status.append(details);
+}
 // A single re-upload can be a correction, even when name, size and
 // modification time are identical. Never replace an original without consent.
 function offerDateRevision(file) {
@@ -1639,6 +1656,7 @@ function feeRow(fee) {
 $('fee-missing-open').onclick = () => {
   $('fee-missing-open').focus({ preventScroll: true });
   $('fee-missing').showModal();
+  $('fee-missing-names').scrollTop = 0;
 };
 function renderMissingFees(fees, blocked) {
   const { index } = currentRoster(),
@@ -1654,10 +1672,15 @@ function renderMissingFees(fees, blocked) {
   );
   const coordinator = $('coordinator').value.trim();
   $('fee-missing-open').hidden = !missing.length;
-  $('fee-missing-title').textContent = '미제출 ' + missing.length + '명';
-  $('fee-missing-names').textContent = missing
-    .map((name) => (name === coordinator ? name + '(코디)' : name))
-    .join(', ');
+  $('fee-missing-count').textContent = missing.length + '명';
+  $('fee-missing-names').replaceChildren(
+    ...missing.map((name) => {
+      const item = node('li');
+      item.append(node('span', name));
+      if (name === coordinator) item.append(node('small', '코디'));
+      return item;
+    }),
+  );
 }
 function renderFees() {
   const fees = output?.fees ?? [],
@@ -1675,28 +1698,21 @@ function renderFees() {
   const reviewPeople = new Set(blocked.map((item) => item.person));
   for (const fee of fees)
     if (fee.excluded.length || fee.limits.length) reviewPeople.add(fee.person);
-  $('totals').textContent =
-    '회당 14,000원 · ' +
-    fees.length +
-    '명 산출' +
-    (reviewPeople.size ? ' · ' + reviewPeople.size + '명 확인 필요' : '') +
-    '. 금액을 검토하고 아래 필수 안내를 확인하세요.';
+  $('totals').textContent = '회당 14,000원 · ' + fees.length + '명 산출';
   renderMissingFees(fees, blocked);
   const rows = $('fee-rows');
   rows.closest('.fee-panel').hidden = !fees.length && !blocked.length;
   const priority = $('fee-priority');
   priority.hidden = !reviewPeople.size;
-  priority.replaceChildren(node('strong', '먼저 확인하세요'));
+  priority.replaceChildren(node('strong', '확인 필요 ' + reviewPeople.size + '명'));
   for (const person of reviewPeople) {
     const fee = fees.find((f) => f.person === person);
     if (!fee) {
       priority.append(node('span', person + ' · 산출 보류'));
       continue;
     }
-    const button = node(
-      'button',
-      person + ' · ' + (fee.limits.length ? '한도 확인' : '제외 회차 확인'),
-    );
+    const button = node('button', person + ' · ' + (fee.limits.length ? '한도 확인' : '제외 회차'));
+    button.append(icon('chevron-right'));
     button.onclick = () => showFeeReview(person);
     priority.append(button);
   }
@@ -1715,7 +1731,7 @@ function renderFees() {
     corrections && !output.rows.length
       ? '빈 활동 행을 삭제한 후 남은 실적이 없습니다.'
       : corrections
-        ? '엑셀 ' + corrections + '개 항목을 자동 수정했습니다. 통합 실적 다운로드에 반영됩니다.'
+        ? '엑셀 자동 수정 ' + corrections + '건을 통합 실적에 반영해요.'
         : pending
           ? '이월 제출 미확인 ' +
             pending +
@@ -2311,14 +2327,11 @@ function renderDownloads() {
     coordinator = $('coordinator').value.trim();
   const counts = mentorActivityCounts(files, output?.rows || [], target, coordinator);
   $('pdf-download').querySelector('small').textContent = monthLabel(target) + ' · ZIP';
-  $('output-title').textContent =
-    outputError || report?.issues.length
-      ? '제출 전 확인할 내용이 남아 있어요'
-      : '제출 자료를 내려받으세요';
-  $('output-lead').textContent =
-    outputError || report?.issues.length
-      ? '이전 단계에서 남은 항목을 확인할 수 있어요. 제출 전 모든 파일을 직접 점검하세요.'
-      : '제출 파일을 내려받고 활동비와 카페 게시글을 복사하세요.';
+  const unresolved = !!(outputError || report?.issues.length);
+  $('output-lead').textContent = unresolved
+    ? '제출 전 남은 검토 항목을 확인해주세요.'
+    : '파일을 내려받고 활동비와 게시글을 복사해주세요.';
+  $('output-lead').classList.toggle('has-warning', unresolved);
   $('cafe-preview').value = cafePostText(mentors, coordinator, counts);
   $('post').replaceChildren(
     ...$('cafe-preview')
@@ -2669,6 +2682,8 @@ $('workspace-home').onclick = () => go(-1);
 $('home-start').onclick = () => {
   if (busy || historyMoving) return;
   if (historyPosition === 0) {
+    // Home may have stayed open over a month boundary. Preserve work on Back.
+    if (!pausedView) setDefaultMonth();
     go(0);
     return;
   }
