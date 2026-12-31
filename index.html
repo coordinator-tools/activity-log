@@ -25,12 +25,12 @@
   <meta name="twitter:image" content="https://coordinator-tools.github.io/activity-log/assets/favicon.png">
   <link rel="icon" type="image/png" href="./assets/favicon.png?v=20261204-user-icon">
   <link rel="apple-touch-icon" href="./assets/favicon.png?v=20261204-user-icon">
-  <link rel="stylesheet" href="./tokens.css?v=2.8.0">
+  <link rel="stylesheet" href="./tokens.css?v=2.8.1">
   <link rel="stylesheet" href="./style.css?v=2.7.0">
-  <link rel="stylesheet" href="./home.css?v=2.8.0">
-  <link rel="stylesheet" href="./pages.css?v=2.8.0">
+  <link rel="stylesheet" href="./home.css?v=2.8.1">
+  <link rel="stylesheet" href="./pages.css?v=2.8.1">
   <link rel="stylesheet" href="./responsive.css?v=2.7.0">
-  <script type="module" src="./app.mjs?v=2.8.0"></script>
+  <script type="module" src="./app.mjs?v=2.8.1"></script>
 </head>
 <body>
 <div id="upload-progress" class="upload-progress" role="progressbar" aria-label="파일 읽기 및 분석 중" hidden><span></span></div><section id="home" aria-labelledby="home-title">
@@ -114,14 +114,19 @@
             </div>
           </div>
           <div class="roster-field">
-            <label for="mentor-input">멘토 이름</label>
+            <div class="mentor-field-title">
+              <label for="mentor-input">멘토 이름</label>
+              <a href="https://cafe.naver.com/dreamdalseo" target="_blank" rel="noopener noreferrer" aria-label="카페 열기 (새 탭)">
+                카페 열기<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5M6 5h13v13"/></svg>
+              </a>
+            </div>
             <form id="mentor-form" class="add-mentor">
               <input id="mentor-input" aria-describedby="entry-hint mentor-error" placeholder="김멘토, 이멘토" maxlength="300" autocomplete="off" enterkeyhint="done">
               <button id="add-mentor" class="outline" type="submit" disabled>
                 <svg aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 12h14M12 5v14"/></svg>추가
               </button>
             </form>
-            <p class="caption" id="entry-hint">쉼표나 띄어쓰기로 여러 명을 한 번에 추가할 수 있어요.</p>
+            <p class="caption" id="entry-hint">내가 쓴 글에서 ‘담당 멘토’만 복사해 붙여넣으세요.</p>
           </div>
         </section>
         <p id="mentor-error" class="error" role="alert"></p>
@@ -254,7 +259,7 @@
   <section id="support-about">
     <div class="about-brand">
       <div class="mark" aria-hidden="true"><b></b><b></b><b></b><b></b></div>
-      <h3>Activity Log</h3><span id="app-version">v2.8.0</span>
+      <h3>Activity Log</h3><span id="app-version">v2.8.1</span>
     </div>
     <p>달서구 멘토링 봉사단의 월별 일지 수합과 검토, 활동비 계산 및 제출 준비를 돕습니다.</p>
     <dl>
@@ -264,7 +269,8 @@
     <details>
       <summary>업데이트 내역<svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg></summary>
       <ul>
-        <li><strong>이번 버전</strong>홈에서 일지 수합이나 엑셀일지 작성을 선택할 수 있습니다. 라이트모드 밝기를 낮추고 카페 게시글에서 2회 미만 활동자가 없으면 해당 항목을 생략합니다.</li>
+        <li><strong>이번 버전</strong>멘토 이름 입력란에서 카페를 열 수 있습니다. 이전 게시글을 붙여넣으면 코디를 제외한 담당 멘토 이름만 남습니다.</li>
+        <li><strong>v2.8.0</strong>홈에서 일지 수합이나 엑셀일지 작성을 선택할 수 있습니다. 라이트모드 밝기를 낮추고 카페 게시글에서 2회 미만 활동자가 없으면 해당 항목을 생략합니다.</li>
         <li><strong>v2.7.0</strong>멘토 등록과 파일 확인을 간소화하고 미제출자 명단을 보기 쉽게 정리했습니다. 다음 달이 시작되기 7일 전부터 새 작업의 제출 연월이 다음 달로 설정됩니다.</li>
         <li><strong>v2.6.2</strong>파일 목록의 ‘담당자’를 ‘멘토’로 바꾸고, 멘토를 찾지 못한 파일은 팝업에서 확인할 수 있게 했습니다.</li>
         <li><strong>v2.6.1</strong>이미지 PDF의 쪽 번호 인식과 처리 속도를 개선하고 일지 검토 화면 전환을 부드럽게 다듬었습니다.</li>

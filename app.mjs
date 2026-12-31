@@ -1,8 +1,8 @@
 import { $, node, icon, statusBadge, notice, copyPlainText } from './ui/dom.mjs';
-import { prepareDetailDialog, reviewFold, reviewItem, showDetails } from './ui/details.mjs?v=2.8.0';
+import { prepareDetailDialog, reviewFold, reviewItem, showDetails } from './ui/details.mjs?v=2.8.1';
 import { installSupport } from './ui/support.mjs';
-import { createPdfOcr } from './pdf-ocr.mjs?v=2.8.0';
-import { journalText, xml, elements } from './journal-reader.mjs?v=2.8.0';
+import { createPdfOcr } from './pdf-ocr.mjs?v=2.8.1';
+import { journalText, xml, elements } from './journal-reader.mjs?v=2.8.1';
 import {
   readUpload,
   OCR_REQUIRED,
@@ -12,7 +12,7 @@ import {
   loadReaders,
   loadLibrary,
 } from './upload-queue.mjs?v=06-11';
-import './help.mjs?v=2.8.0';
+import './help.mjs?v=2.8.1';
 import { buildPdfDownload } from './convert.mjs?v=06-11';
 import {
   carryoverStatus,
@@ -38,8 +38,8 @@ import {
   clipboardValues,
   needsQuotePrefix,
   xlsxBodyXML,
-} from './core.mjs?v=2.8.0';
-import * as AL from './components.mjs?v=2.8.0';
+} from './core.mjs?v=2.8.1';
+import * as AL from './components.mjs?v=2.8.1';
 import {
   renderSubmission,
   groupedDetails,
@@ -49,8 +49,8 @@ import {
   revisionExtensions,
   checkRevisionType,
   reviseFiles,
-} from './submission.mjs?v=2.8.0';
-import './home.mjs?v=2.8.0';
+} from './submission.mjs?v=2.8.1';
+import './home.mjs?v=2.8.1';
 
 const q = (selector) => document.querySelector(selector);
 q('.topbar').innerHTML = AL.topbar('', 1);
@@ -352,6 +352,7 @@ function setBusy(value) {
   syncDownloadGate();
 }
 const mentorInput = $('mentor-input');
+const entryHint = $('entry-hint').textContent;
 let editingRoster = !(
   $('coordinator').value.trim() &&
   mentors.length &&
@@ -388,7 +389,7 @@ function syncMentorButton() {
   $('add-mentor').disabled = busy || !draft;
   $('entry-hint').textContent = draft
     ? '아직 등록 전이에요. Enter 또는 추가를 눌러주세요.'
-    : '쉼표나 띄어쓰기로 여러 명을 한 번에 추가할 수 있어요.';
+    : entryHint;
 }
 function renderMentors() {
   showRosterMode();
@@ -448,6 +449,36 @@ mentorInput.onkeydown = (e) => {
   if (e.key === 'Enter' && (composingName || e.isComposing || e.keyCode === 229))
     e.preventDefault();
 };
+// Read the assigned list before the single-line field strips line breaks.
+mentorInput.addEventListener('paste', (event) => {
+  const text = event.clipboardData?.getData('text/plain')?.trim();
+  if (!text) return;
+  const heading = /^담당\s*멘토\s*\(\s*\d+\s*명\s*\)\s*/;
+  if (!heading.test(text) && !/^[^,\s，]+\s*\(코디\)/.test(text)) return;
+  const list = text
+    .replace(heading, '')
+    .split(/(?:미)?활동\s*멘토\s*\(\s*\d+\s*명\s*\)|특이사항/, 1)[0];
+  const names = list
+    .replace(/^[^,\s，]+\s*\(코디\)/, '')
+    .split(/[,，\s]+/)
+    .filter(Boolean)
+    .join(', ');
+  event.preventDefault();
+  if (!names) {
+    notice('mentor-error', '코디를 제외한 멘토 이름이 없어요.');
+    return;
+  }
+  const { value, selectionStart, selectionEnd, maxLength } = mentorInput;
+  const before = /[^,，\s]$/.test(value.slice(0, selectionStart)) ? ', ' : '';
+  const after = /^[^,，\s]/.test(value.slice(selectionEnd)) ? ', ' : '';
+  const inserted = before + names + after;
+  if (value.length - (selectionEnd - selectionStart) + inserted.length > maxLength) {
+    notice('mentor-error', '명단이 길어요. 이름을 나눠서 붙여넣어 주세요.');
+    return;
+  }
+  mentorInput.setRangeText(inserted, selectionStart, selectionEnd, 'end');
+  mentorInput.dispatchEvent(new Event('input', { bubbles: true }));
+});
 mentorInput.oninput = () => {
   syncMentorButton();
   if ($('mentor-error').textContent) notice('mentor-error', '');

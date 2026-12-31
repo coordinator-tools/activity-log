@@ -576,6 +576,39 @@ async function test() {
   );
   check(el('#save-tip').hidden, '저장 안내 닫기');
   const nameInput = el('#mentor-input');
+  const cafeLink = el('.mentor-field-title a');
+  check(
+    cafeLink.href === 'https://cafe.naver.com/dreamdalseo' &&
+      cafeLink.target === '_blank' &&
+      cafeLink.relList.contains('noopener'),
+    '카페 새 탭 링크',
+  );
+  const pasteRoster = (text) => {
+    const data = new w.DataTransfer();
+    data.setData('text/plain', text);
+    return nameInput.dispatchEvent(
+      new w.ClipboardEvent('paste', { clipboardData: data, cancelable: true, bubbles: true }),
+    );
+  };
+  check(pasteRoster('다예시 라예시'), '일반 이름 붙여넣기는 브라우저 기본 동작 유지');
+  pasteRoster(
+    '담당 멘토(3명)\r\n나코디(코디), 가멘토, 다예시\r\n\r\n활동 멘토(1명)\r\n다예시\r\n\r\n미활동 멘토(2명)\r\n나코디(코디), 가멘토\r\n\r\n특이사항\n-',
+  );
+  check(
+    nameInput.value === '가멘토, 다예시' &&
+      !el('#add-mentor').disabled &&
+      all('.mentor-card').length === 1,
+    '카페 글에서 담당 멘토만 추출하고 추가 전 확인',
+  );
+  nameInput.select();
+  pasteRoster('나코디(코디), 가멘토, 다예시');
+  check(nameInput.value === '가멘토, 다예시', '명단 한 줄만 붙여넣어도 코디 표기 제외');
+  pasteRoster('나코디(코디), 라예시');
+  check(
+    nameInput.value === '가멘토, 다예시, 라예시',
+    '입력 중 카페 명단을 붙여넣어도 이름이 이어지지 않음',
+  );
+  enter('#mentor-input', '');
   nameInput.dispatchEvent(new w.CompositionEvent('compositionstart'));
   enter('#mentor-input', mentor);
   const composing = new w.KeyboardEvent('keydown', {

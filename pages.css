@@ -628,6 +628,34 @@ button:disabled,
   margin-bottom: 10px;
   color: var(--text);
 }
+.mentor-field-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+.mentor-field-title label {
+  margin-bottom: 0;
+}
+.mentor-field-title a {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding-block: 6px;
+  margin-block: -6px;
+  font-size: 13px;
+  font-weight: var(--semibold);
+  color: var(--brand);
+  text-decoration: none;
+}
+.mentor-field-title a:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.mentor-field-title svg {
+  width: 14px;
+  height: 14px;
+}
 #roster-settings input,
 #roster-settings #add-mentor {
   height: 48px;
