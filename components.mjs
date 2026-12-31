@@ -1,4 +1,4 @@
-import { submissionComplete } from './core.mjs?v=07-23';
+import { submissionComplete } from './core.mjs?v=2.8.0';
 export const isComplete = (row) => submissionComplete(row.h, row.x, row.coordinator);
 const paths = {
   moon: '<path d="M20.8 13.4A9 9 0 0 1 10.6 3.2a9 9 0 1 0 10.2 10.2Z"/>',

@@ -78,3 +78,127 @@
   justify-content: center;
   padding-bottom: 20px;
 }
+
+#task-picker {
+  width: min(660px, 100% - 24px);
+  padding: clamp(16px, 4vw, 24px);
+  gap: 12px;
+  overflow: auto;
+  border-color: var(--rule);
+}
+#task-picker[open] {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+#task-picker header {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: -4px -8px 4px 2px;
+}
+#task-title {
+  font-size: 21px;
+  letter-spacing: -0.035em;
+}
+#task-close {
+  padding: 0;
+  width: 42px;
+  color: var(--secondary);
+}
+#task-picker svg {
+  width: 20px;
+  height: 20px;
+}
+#task-collect {
+  --accent: var(--on-brand);
+  --tile-bg: var(--brand);
+  --tile-text: var(--on-brand);
+}
+#task-picker .task-coordinator {
+  --accent: var(--brand);
+  --tile-bg: var(--selected);
+}
+#task-picker .task-mentor {
+  --accent: var(--secondary);
+  --tile-bg: var(--raised);
+  --tile-text: var(--body);
+}
+#task-picker .task-option {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  grid-template-rows: 1fr auto;
+  align-items: start;
+  justify-content: stretch;
+  gap: 8px;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+  padding: clamp(12px, 3vw, 20px);
+  text-align: left;
+  white-space: normal;
+  text-decoration: none;
+  font-size: clamp(17px, 3.5vw, 21px);
+  font-weight: var(--bold);
+  letter-spacing: -0.035em;
+  line-height: 1.35;
+  border: 1px solid color-mix(in srgb, var(--accent) 12%, var(--tile-bg));
+  border-radius: var(--radius-lg);
+  color: var(--tile-text, var(--text));
+  background: var(--tile-bg);
+  transition:
+    background var(--fast),
+    border-color var(--fast);
+}
+#task-picker .task-option > svg:first-child {
+  width: clamp(25px, 5vw, 32px);
+  height: clamp(25px, 5vw, 32px);
+  color: var(--accent);
+}
+#task-picker .task-option > :last-child {
+  grid-area: 1 / 2;
+  color: var(--accent);
+}
+#task-picker .task-option span {
+  grid-column: 1 / -1;
+}
+#task-picker small {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 13px;
+  font-weight: var(--medium);
+  letter-spacing: -0.01em;
+}
+#task-picker small svg {
+  width: 14px;
+  height: 14px;
+}
+#task-picker .task-option:is(:hover, :focus-visible) {
+  background: color-mix(in srgb, var(--accent) 10%, var(--tile-bg));
+  border-color: var(--accent);
+}
+#task-picker .task-option:active {
+  background: color-mix(in srgb, var(--accent) 16%, var(--tile-bg));
+}
+@media (max-width: 539px) {
+  #task-picker[open] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  #task-picker #task-collect {
+    grid-column: 1 / -1;
+    aspect-ratio: auto;
+    grid-template-columns: auto 1fr auto;
+    grid-template-rows: auto;
+    align-items: center;
+    min-height: 80px;
+  }
+  #task-collect br {
+    display: none;
+  }
+  #task-picker #task-collect span,
+  #task-picker #task-collect > svg:last-child {
+    grid-area: auto;
+  }
+}

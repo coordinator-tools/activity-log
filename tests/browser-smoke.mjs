@@ -434,15 +434,26 @@ async function test() {
     await until(() => !el('#home').hidden, '로고로 홈 이동');
     check(
       el('#workspace').hidden &&
-        el('#home-start').textContent.includes('작업 이어하기') &&
+        el('#home-start').textContent.includes('작업 시작') &&
         d.activeElement === el('#home-title'),
-      '홈 이동 및 이어하기 표시',
+      '홈 이동 및 작업 시작 표시',
     );
     check(
       el('#home-title').textContent === '안녕하세요 ' + coord + ' 코디네이터님!',
       '홈 인사말에 코디 이름 표시',
     );
     click('#home-start');
+    check(
+      el('#task-picker').open &&
+        el('#workspace').hidden &&
+        !el('#collect-resume').hidden &&
+        el('#collect-start').hidden &&
+        all('#task-picker a').length === 2,
+      '홈 복귀 후 작업 선택창과 수합 이어하기 표시',
+    );
+    click('#task-close');
+    click('#home-start');
+    click('#task-collect');
     await until(() => !el('#workspace').hidden && !el('#step-' + index).hidden, '작업 단계 복귀');
     const restored = all('#file-list .file-row');
     check(
@@ -470,6 +481,26 @@ async function test() {
     el('#month').value === now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0'),
     '로컬 날짜에서 7일 뒤의 제출 연월 기본값',
   );
+  click('#home-start');
+  check(
+    el('#task-picker').open &&
+      el('#workspace').hidden &&
+      el('#collect-resume').hidden &&
+      !el('#collect-start').hidden,
+    '작업 시작 시 작업 선택창 표시',
+  );
+  const destinations = all('#task-picker a');
+  check(
+    destinations.length === 2 &&
+      el('#task-picker .task-option') === el('#task-collect') &&
+      destinations[0].href === 'https://hope-mentoring.github.io/coordinator/' &&
+      destinations[1].href === 'https://hope-mentoring.github.io/' &&
+      destinations.every((a) => a.target === '_blank' && a.relList.contains('noreferrer')),
+    '일지 수합 우선 배치 및 코디·멘토 엑셀일지 새 탭 주소',
+  );
+  click('#task-close');
+  check(!el('#task-picker').open && !el('#home').hidden, '선택 취소 시 홈 유지');
+  click('#home-start');
   const LocalDate = w.Date;
   try {
     w.Date = class extends LocalDate {
@@ -477,7 +508,11 @@ async function test() {
         super(...(args.length ? args : [2026, 11, 25, 0, 0]));
       }
     };
-    click('#home-start');
+    click('#task-collect');
+    check(
+      !el('#task-picker').open && !el('#step-0').hidden && !el('#workspace').hidden,
+      '수합 선택 시 담당 멘토로 이동',
+    );
     check(
       el('#month').value === '2027-01' &&
         el('#roster-month').textContent === '2027년 1월' &&
@@ -1058,9 +1093,11 @@ async function test() {
   check(!el('#prepared').hidden && el('#prep-progress').value === 5, '다섯 작업 완료 표시');
   check(
     copies[1].includes('활동 멘토(1명)\n' + mentor) &&
-      copies[1].includes('미활동 멘토(1명)\n' + coord + '(코디)') &&
-      copies[1].endsWith('2회 미만 활동 멘토(0명)\n\n특이사항\n-'),
-    '게시글에 코디 미활동 및 활동 명단, 2회 미만 명단, 특이사항 반영',
+      copies[1].endsWith('미활동 멘토(1명)\n' + coord + '(코디)\n\n특이사항\n-') &&
+      !copies[1].includes('2회 미만') &&
+      !el('#post').textContent.includes('2회 미만') &&
+      copies[1] === el('#cafe-preview').value,
+    '활동 1회인 사람이 없으면 미리보기와 복사본 모두 미활동 명단 다음에 특이사항 표시',
   );
   check(!el('#post-preview').open, '게시글 미리보기 접힌 상태');
   click('#post-preview summary');

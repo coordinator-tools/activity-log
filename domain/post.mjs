@@ -41,8 +41,9 @@ export function cafePostText(mentors, coordinator, activity = new Map()) {
     ['담당 멘토', people],
     ['활동 멘토', people.filter((n) => counts.has(n))],
     ['미활동 멘토', people.filter((n) => !counts.has(n))],
-    ['2회 미만 활동 멘토', people.filter((n) => counts.get(n) === 1)],
   ];
+  const singleSession = people.filter((name) => counts.get(name) === 1);
+  if (singleSession.length) sections.push(['2회 미만 활동 멘토', singleSession]);
   const lines = sections.map(([title, list]) => {
     const heading = title + '(' + list.length + '명)';
     return list.length ? heading + '\n' + list.map(label).join(', ') : heading;

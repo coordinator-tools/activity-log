@@ -8,9 +8,9 @@ import {
   isConsolidatedExcel,
   journalMonth,
   norm,
-} from './core.mjs?v=07-23';
+} from './core.mjs?v=2.8.0';
 import { findCanonicalDuplicate } from './upload-queue.mjs?v=06-11';
-import { isComplete, icon, summary, renderTable, findingButtons } from './components.mjs?v=07-23';
+import { isComplete, icon, summary, renderTable, findingButtons } from './components.mjs?v=2.8.0';
 
 // Match by the actual upload name, never by the shortened title in the UI.
 function issueSources(issue) {

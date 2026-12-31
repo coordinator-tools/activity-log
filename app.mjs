@@ -1,8 +1,8 @@
 import { $, node, icon, statusBadge, notice, copyPlainText } from './ui/dom.mjs';
-import { prepareDetailDialog, reviewFold, reviewItem, showDetails } from './ui/details.mjs?v=2.7.0';
+import { prepareDetailDialog, reviewFold, reviewItem, showDetails } from './ui/details.mjs?v=2.8.0';
 import { installSupport } from './ui/support.mjs';
-import { createPdfOcr } from './pdf-ocr.mjs?v=07-23';
-import { journalText, xml, elements } from './journal-reader.mjs?v=07-23';
+import { createPdfOcr } from './pdf-ocr.mjs?v=2.8.0';
+import { journalText, xml, elements } from './journal-reader.mjs?v=2.8.0';
 import {
   readUpload,
   OCR_REQUIRED,
@@ -12,7 +12,7 @@ import {
   loadReaders,
   loadLibrary,
 } from './upload-queue.mjs?v=06-11';
-import './help.mjs?v=07-31';
+import './help.mjs?v=2.8.0';
 import { buildPdfDownload } from './convert.mjs?v=06-11';
 import {
   carryoverStatus,
@@ -38,8 +38,8 @@ import {
   clipboardValues,
   needsQuotePrefix,
   xlsxBodyXML,
-} from './core.mjs?v=07-23';
-import * as AL from './components.mjs?v=07-23';
+} from './core.mjs?v=2.8.0';
+import * as AL from './components.mjs?v=2.8.0';
 import {
   renderSubmission,
   groupedDetails,
@@ -49,8 +49,8 @@ import {
   revisionExtensions,
   checkRevisionType,
   reviseFiles,
-} from './submission.mjs?v=2.7.0';
-import './home.mjs?v=07-23';
+} from './submission.mjs?v=2.8.0';
+import './home.mjs?v=2.8.0';
 
 const q = (selector) => document.querySelector(selector);
 q('.topbar').innerHTML = AL.topbar('', 1);
@@ -2125,7 +2125,6 @@ function go(index, { fromHistory = false } = {}) {
     $('home-title').textContent = name
       ? '안녕하세요 ' + name + ' 코디네이터님!'
       : '안녕하세요 코디네이터님!';
-    $('home-start-label').textContent = historyPosition > 0 ? '작업 이어하기' : '작업 시작';
     $('home-title').focus({ preventScroll: true });
     window.scrollTo(0, 0);
     return;
@@ -2681,14 +2680,21 @@ window.addEventListener('beforeunload', (e) => {
 $('workspace-home').onclick = () => go(-1);
 $('home-start').onclick = () => {
   if (busy || historyMoving) return;
-  if (historyPosition === 0) {
-    // Home may have stayed open over a month boundary. Preserve work on Back.
-    if (!pausedView) setDefaultMonth();
-    go(0);
+  $('collect-start').hidden = !!pausedView;
+  $('collect-resume').hidden = !pausedView;
+  $('task-picker').showModal();
+};
+$('task-close').onclick = () => $('task-picker').close();
+$('task-collect').onclick = () => {
+  $('task-picker').close();
+  if (historyPosition > 0) {
+    historyMoving = true;
+    history.back();
     return;
   }
-  historyMoving = true;
-  history.back();
+  // Only a new session should pick up a change in the local calendar.
+  if (!pausedView) setDefaultMonth();
+  go(0);
 };
 showSaveState(initialSaveState);
 renderMentors();

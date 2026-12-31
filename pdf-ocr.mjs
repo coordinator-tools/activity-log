@@ -1,4 +1,4 @@
-import { parseJournalText, journalWritingDates } from './core.mjs?v=07-23';
+import { parseJournalText, journalWritingDates } from './core.mjs?v=2.8.0';
 import { emptyPdfTableRows } from './pdf-boxes.mjs?v=20261213-perf';
 // Lazy, same-origin OCR. Images and recognized text never leave this browser.
 export function needsPdfOcr(items) {
