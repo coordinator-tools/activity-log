@@ -1,7 +1,7 @@
 import { OCR_REQUIRED } from './upload-queue.mjs?v=06-11';
-import { createPdfOcr, needsPdfOcr } from './pdf-ocr.mjs?v=2.8.1';
+import { createPdfOcr, needsPdfOcr } from './pdf-ocr.mjs?v=2.8.2';
 import { emptyPdfTableRows } from './pdf-boxes.mjs?v=20261213-perf';
-import { ext, hwpText, emptyWritingBoxes, journalTableIssues } from './core.mjs?v=2.8.1';
+import { ext, hwpText, emptyWritingBoxes, journalTableIssues } from './core.mjs?v=2.8.2';
 
 export function xml(text) {
   const d = new DOMParser().parseFromString(text, 'application/xml');

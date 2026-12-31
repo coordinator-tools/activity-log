@@ -612,8 +612,8 @@ button:disabled,
 
 #roster-settings {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 2.3fr);
-  gap: 20px;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px;
   background: var(--surface);
   border-radius: 16px;
   padding: 24px;
@@ -628,33 +628,94 @@ button:disabled,
   margin-bottom: 10px;
   color: var(--text);
 }
+#step-0.editing .roster-top {
+  justify-content: flex-end;
+}
+#roster-settings .roster-field:first-child {
+  position: relative;
+}
+#roster-settings .save-info {
+  position: absolute;
+  right: 0;
+  top: -6px;
+}
+#roster-settings #save-tip {
+  left: auto;
+  right: 0;
+  max-width: calc(100vw - 80px);
+}
+#setup-period {
+  display: flex;
+  align-items: end;
+  gap: 10px;
+}
+#setup-period .roster-period {
+  display: grid;
+  flex: 1;
+  gap: 10px;
+  margin: 0;
+  color: var(--text);
+  font-size: 15px;
+  font-weight: var(--semibold);
+}
+:where(#setup-period) #roster-month {
+  justify-content: space-between;
+  margin: 0;
+  padding: 0 12px;
+  height: 48px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--canvas);
+  font-size: 17px;
+}
+#setup-period #roster-month:hover {
+  border-color: var(--brand);
+}
+#accept-roster-month {
+  height: 48px;
+  border-radius: 10px;
+  padding-inline: 16px;
+}
 .mentor-field-title {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  gap: 12px;
   margin-bottom: 10px;
 }
 .mentor-field-title label {
-  margin-bottom: 0;
+  margin: 0;
 }
 .mentor-field-title a {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  padding-block: 6px;
-  margin-block: -6px;
-  font-size: 13px;
-  font-weight: var(--semibold);
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: 8px;
+  border: 1px solid color-mix(in srgb, var(--brand) 52%, var(--surface));
+  background: var(--selected);
   color: var(--brand);
+  font-size: var(--size-body);
+  font-weight: var(--semibold);
   text-decoration: none;
 }
-.mentor-field-title a:hover {
-  text-decoration: underline;
-  text-underline-offset: 3px;
+.mentor-field-title a:is(:hover, :focus-visible) {
+  background: var(--brand);
+  color: var(--on-brand);
+  border-color: var(--brand);
+}
+.mentor-field-title a:active {
+  background: var(--brand-hover);
+  color: var(--on-brand);
 }
 .mentor-field-title svg {
-  width: 14px;
-  height: 14px;
+  width: 16px;
+  height: 16px;
+}
+@media (pointer: coarse) {
+  .mentor-field-title a {
+    min-height: 44px;
+  }
 }
 #roster-settings input,
 #roster-settings #add-mentor {
@@ -688,10 +749,6 @@ button:disabled,
   padding: 0;
   margin-top: 3px;
 }
-#roster-settings #save-tip {
-  left: 0;
-  right: auto;
-}
 #roster-settings #entry-hint {
   font-size: 13px;
   line-height: 20px;
@@ -723,22 +780,7 @@ button:disabled,
 }
 @media (max-width: 720px) {
   #roster-settings {
-    grid-template-columns: minmax(0, 1fr);
     padding: 18px;
-    gap: 18px;
-  }
-  #roster-settings .roster-field:first-child {
-    position: relative;
-  }
-  #roster-settings .save-info {
-    position: absolute;
-    right: 0;
-    top: -6px;
-  }
-  #roster-settings #save-tip {
-    left: auto;
-    right: 0;
-    max-width: calc(100vw - 80px);
   }
   #roster-settings #add-mentor {
     min-width: 64px;

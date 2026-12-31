@@ -273,6 +273,24 @@ async function test() {
             Math.abs(button.right - el('#mentor-form').getBoundingClientRect().right) > 1
           )
             reason.push('입력 영역 정렬');
+          const coordinator = el('#coordinator').getBoundingClientRect(),
+            period = el('#roster-month').getBoundingClientRect(),
+            label = el('label[for="mentor-input"]').getBoundingClientRect(),
+            cafe = el('.mentor-field-title a').getBoundingClientRect();
+          if (
+            coordinator.bottom > period.top ||
+            period.bottom > label.top ||
+            Math.abs(coordinator.width - period.width) > 1 ||
+            Math.abs(input.left - period.left) > 1
+          )
+            reason.push('코디·연월·멘토 세로 배치');
+          if (
+            cafe.left < label.right ||
+            cafe.left - label.right > 20 ||
+            cafe.height < 32 ||
+            cafe.bottom > input.top
+          )
+            reason.push('카페 열기 위치 및 크기');
           if (all('.mentor-card').some((c) => c.offsetHeight < 48 || c.offsetHeight > 52))
             reason.push('카드 높이');
           const edit = el('#edit-roster').getBoundingClientRect(),
@@ -522,6 +540,12 @@ async function test() {
   } finally {
     w.Date = LocalDate;
   }
+  check(
+    el('#setup-period').hidden && el('#mentor-entry').hidden && el('#next').hidden,
+    '첫 명단은 이름부터 입력',
+  );
+  enter('#coordinator', coord);
+  check(!el('#setup-period').hidden && el('#mentor-entry').hidden, '코디 입력 후 날짜만 추가 표시');
   enter('#month', '2026-11', 'change');
   const chooseMonth = (month) => {
     click('#month-switch');
@@ -542,9 +566,11 @@ async function test() {
     el('#roster-month').textContent === '2026년 11월' && el('#month').value === '2026-11',
     '본문 연월 선택 취소 시 기존 월 유지',
   );
+  check(el('#mentor-entry').hidden, '연월 선택 취소 시 멘토 입력 보류');
   click('#roster-month');
   click('#month-year-next');
   click('#month-options [data-month="01"]');
+  check(!el('#mentor-entry').hidden && !el('#next').hidden, '월 선택 후 명단 입력 표시');
   check(el('#roster-month').textContent === '2027년 1월', '본문 연월 버튼에서 다음 해 선택');
   check(
     el('#month').value === '2027-01' && el('#current-month').textContent === '2027년 1월',
@@ -557,8 +583,8 @@ async function test() {
   check(
     el('#month').hidden &&
       el('#roster-month').getClientRects().length &&
-      !el('#mentor-count').getClientRects().length,
-    '첫 등록 시 본문 연월 선택 하나만 표시하고 빈 인원수 숨김',
+      el('#mentor-count').getClientRects().length,
+    '첫 등록 시 선택한 연월과 코디 인원수 표시',
   );
   enter('#coordinator', coord);
   check(
@@ -650,11 +676,32 @@ async function test() {
       !el('.mentor-card .remove').getClientRects().length,
     '명단 확인 모드에서 입력과 삭제 도구 접기',
   );
+  check(
+    q('.roster-top #roster-month') && el('#month').value === '2026-11',
+    '수정 완료 후 선택한 제출 연월을 명단 상단에 표시',
+  );
   click('#edit-roster');
   check(
     !el('#mentor-form').hidden && d.activeElement === nameInput,
     '명단 수정 시 입력란으로 이동',
   );
+  check(
+    q('#setup-period #roster-month') &&
+      !el('#setup-period').hidden &&
+      el('#accept-roster-month').hidden &&
+      !el('#mentor-entry').hidden,
+    '명단 수정 시 연월 재확인 없이 세 입력 영역을 모두 표시',
+  );
+  click('#roster-month');
+  click('#month-options [data-month="10"]');
+  check(
+    el('#month').value === '2026-10' &&
+      el('#current-month').textContent === '2026년 10월' &&
+      el('#roster-month').textContent === '2026년 10월' &&
+      !el('#mentor-entry').hidden,
+    '명단 수정 화면에서 제출 월 변경 및 헤더 동기화',
+  );
+  chooseMonth('11');
   click('#next');
   check(!el('#step-1').hidden && !q('#file-list .file-row'), '예시 파일이 없는 작업 시작');
 

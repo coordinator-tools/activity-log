@@ -52,5 +52,5 @@ export {
 } from './domain/details.mjs';
 export { feeRecordKey, finalData, preparePartialData, partialFinalData } from './domain/fees.mjs';
 export { clipboardValues, needsQuotePrefix, xlsxBodyXML } from './domain/output.mjs';
-export { mentorActivityCounts, activeMentorNames, cafePostText } from './domain/post.mjs?v=2.8.1';
+export { mentorActivityCounts, activeMentorNames, cafePostText } from './domain/post.mjs?v=2.8.2';
 export { calendarIssue, isJournalContentProblem, fileReadingStatus } from './domain/reading.mjs';

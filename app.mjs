@@ -1,8 +1,8 @@
 import { $, node, icon, statusBadge, notice, copyPlainText } from './ui/dom.mjs';
-import { prepareDetailDialog, reviewFold, reviewItem, showDetails } from './ui/details.mjs?v=2.8.1';
+import { prepareDetailDialog, reviewFold, reviewItem, showDetails } from './ui/details.mjs?v=2.8.2';
 import { installSupport } from './ui/support.mjs';
-import { createPdfOcr } from './pdf-ocr.mjs?v=2.8.1';
-import { journalText, xml, elements } from './journal-reader.mjs?v=2.8.1';
+import { createPdfOcr } from './pdf-ocr.mjs?v=2.8.2';
+import { journalText, xml, elements } from './journal-reader.mjs?v=2.8.2';
 import {
   readUpload,
   OCR_REQUIRED,
@@ -12,7 +12,7 @@ import {
   loadReaders,
   loadLibrary,
 } from './upload-queue.mjs?v=06-11';
-import './help.mjs?v=2.8.1';
+import './help.mjs?v=2.8.2';
 import { buildPdfDownload } from './convert.mjs?v=06-11';
 import {
   carryoverStatus,
@@ -38,8 +38,8 @@ import {
   clipboardValues,
   needsQuotePrefix,
   xlsxBodyXML,
-} from './core.mjs?v=2.8.1';
-import * as AL from './components.mjs?v=2.8.1';
+} from './core.mjs?v=2.8.2';
+import * as AL from './components.mjs?v=2.8.2';
 import {
   renderSubmission,
   groupedDetails,
@@ -49,8 +49,8 @@ import {
   revisionExtensions,
   checkRevisionType,
   reviseFiles,
-} from './submission.mjs?v=2.8.1';
-import './home.mjs?v=2.8.1';
+} from './submission.mjs?v=2.8.2';
+import './home.mjs?v=2.8.2';
 
 const q = (selector) => document.querySelector(selector);
 q('.topbar').innerHTML = AL.topbar('', 1);
@@ -305,7 +305,11 @@ function syncDownloadGate() {
   syncCopyButtons();
   $('guide-shortcut').hidden = step !== 3 || guideConfirmed;
   $('guide-shortcut').disabled = busy;
-  $('next').hidden = step === 4 || (step === 1 && !files.length) || (step === 3 && !guideConfirmed);
+  $('next').hidden =
+    (step === 0 && pendingRoster()) ||
+    step === 4 ||
+    (step === 1 && !files.length) ||
+    (step === 3 && !guideConfirmed);
   $('next').classList.toggle('primary', step !== 1 || !!files.length);
   $('choose-files').classList.toggle('secondary-upload', !!files.length);
   $('next').disabled = busy || !participants().length || (step === 3 && !guideConfirmed);
@@ -358,10 +362,35 @@ let editingRoster = !(
   mentors.length &&
   initialSaveState === 'saved'
 );
+let firstRoster = !mentors.length;
+let monthChosen = false;
+const period = $('roster-period');
+const pendingRoster = () => firstRoster && (!monthChosen || !$('coordinator').value.trim());
+function confirmRosterMonth() {
+  if (!firstRoster || monthChosen || !$('coordinator').value.trim()) return;
+  monthChosen = true;
+  renderMentors();
+  mentorInput.focus();
+}
+$('accept-roster-month').onclick = confirmRosterMonth;
 function showRosterMode() {
   const canFinish = !!$('coordinator').value.trim();
   const editing = editingRoster || !canFinish;
-  $('roster-title').textContent = editing ? '담당 멘토를 등록해주세요' : '담당 멘토가 맞나요?';
+  const pending = pendingRoster();
+  const periodHost = editing ? $('setup-period') : q('.roster-top');
+  if (period.parentElement !== periodHost) periodHost.prepend(period);
+  const title = $('roster-title');
+  if (!editing) title.textContent = '담당 멘토가 맞나요?';
+  else if (pending)
+    title.textContent = canFinish ? '제출 연월을 확인해주세요' : '코디 이름을 입력해주세요';
+  else title.textContent = firstRoster ? '담당 멘토를 등록해주세요' : '담당 멘토를 수정해주세요';
+  monthSwitch.hidden = firstRoster && !canFinish;
+  $('setup-period').hidden = !editing || (firstRoster && !canFinish);
+  $('accept-roster-month').hidden = !firstRoster || monthChosen;
+  $('mentor-entry').hidden = pending;
+  q('.mentor-section').hidden = pending;
+  q('.affiliation-guide').hidden = pending;
+  if (step === 0) $('next').hidden = pending;
   $('step-0').classList.toggle('editing', editing);
   for (const id of ['roster-settings', 'mentor-form', 'entry-hint']) $(id).hidden = !editing;
   $('edit-roster').hidden = editing && !canFinish;
@@ -376,6 +405,7 @@ $('edit-roster').onclick = () => {
     mentorInput.focus();
     return;
   }
+  firstRoster = false;
   editingRoster = !editingRoster;
   notice('mentor-error', '');
   showRosterMode();
@@ -2029,6 +2059,7 @@ for (let month = 1; month <= 12; month++) {
     if (!monthPicker.open) return;
     monthPicker.close();
     requestMonth(option.value);
+    if (step === 0 && option.value === appliedMonth) confirmRosterMonth();
   };
   monthOptions.append(option);
 }
@@ -2307,6 +2338,10 @@ $('next').onclick = () => {
       $('coordinator').focus();
       return;
     }
+    if (pendingRoster()) {
+      rosterMonth.focus();
+      return;
+    }
     if (!$('month').value) {
       notice('mentor-error', '제출 연월을 선택해주세요.');
       return;
@@ -2316,6 +2351,10 @@ $('next').onclick = () => {
       $('draft-names').textContent = mentorNames().join(', ');
       $('draft-dialog').showModal();
       return;
+    }
+    if (firstRoster) {
+      firstRoster = false;
+      showRosterMode();
     }
     persist();
   }
