@@ -1,7 +1,7 @@
 import { OCR_REQUIRED } from './upload-queue.mjs?v=06-11';
-import { createPdfOcr, needsPdfOcr } from './pdf-ocr.mjs?v=2.8.2';
+import { createPdfOcr, needsPdfOcr, pdfPageViewport } from './pdf-ocr.mjs?v=2.8.3';
 import { emptyPdfTableRows } from './pdf-boxes.mjs?v=20261213-perf';
-import { ext, hwpText, emptyWritingBoxes, journalTableIssues } from './core.mjs?v=2.8.2';
+import { ext, hwpText, emptyWritingBoxes, journalTableIssues } from './core.mjs?v=2.8.3';
 
 export function xml(text) {
   const d = new DOMParser().parseFromString(text, 'application/xml');
@@ -11,7 +11,7 @@ export function xml(text) {
 export const elements = (doc, name) => [...doc.getElementsByTagNameNS('*', name)];
 
 async function textPageBoxes(page, anchors) {
-  const viewport = page.getViewport({ scale: 1.5 }),
+  const viewport = pdfPageViewport(page, 1.5),
     canvas = document.createElement('canvas');
   try {
     canvas.width = Math.ceil(viewport.width);

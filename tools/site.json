@@ -35,6 +35,7 @@
     "tokens.css",
     "ui/details.mjs",
     "ui/dom.mjs",
+    "ui/roster-storage.mjs",
     "ui/support.mjs",
     "upload-queue.mjs"
   ],

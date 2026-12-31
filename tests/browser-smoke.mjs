@@ -7,6 +7,7 @@ const local =
 const coord = '나코디',
   mentor = '가멘토';
 const accountKey = 'mentoring-coordinator-v1';
+const sealedKey = 'mentoring-coordinator-v2';
 let passed = 0;
 
 function log(text) {
@@ -109,7 +110,7 @@ async function fixtures(w) {
 
 async function test() {
   if (!local) throw Error('로컬 환경에서만 실행할 수 있습니다.');
-  if (localStorage.getItem(accountKey) !== null)
+  if (localStorage.getItem(accountKey) !== null || localStorage.getItem(sealedKey) !== null)
     throw Error('이미 저장된 명단이 있습니다. 별도의 빈 로컬 포트를 사용하세요.');
   const frame = document.createElement('iframe');
   frame.title = '가상 자료 검증용 Activity Log';
@@ -198,6 +199,75 @@ async function test() {
     return { name: downloads[index].name, data: await downloads[index].data };
   }
   check(w.localStorage === memory, '테스트 창의 저장소 격리');
+  const { createRosterStore } = await import('../ui/roster-storage.mjs');
+  const waitSaved = () =>
+    until(() => el('#saved-settings').dataset.state === 'saved', '명단 저장 완료');
+  const readSaved = () => createRosterStore(() => memory).load();
+  const legacy = JSON.stringify({ coordinator: coord, mentors: [mentor] });
+  memory.setItem(accountKey, legacy);
+  const migrated = await readSaved();
+  check(
+    migrated.state === 'saved' &&
+      migrated.mentors.join() === mentor &&
+      !store.has(accountKey) &&
+      !!store.get(sealedKey) &&
+      !store.get(sealedKey).includes(mentor) &&
+      !store.get(sealedKey).includes(coord),
+    '기존 명단을 읽고 암호화 저장 검증 후 평문 삭제',
+  );
+  const encrypted = store.get(sealedKey);
+  const rotated = createRosterStore(() => memory);
+  await rotated.load();
+  await rotated.save({ coordinator: coord, mentors: [mentor] });
+  check(
+    encrypted !== store.get(sealedKey) && (await readSaved()).coordinator === coord,
+    '동일 명단 재저장 시 새 초기화 벡터와 기존 프로필 키 사용',
+  );
+  const damaged = encrypted.slice(0, -8);
+  memory.setItem(sealedKey, damaged);
+  const broken = createRosterStore(() => memory);
+  check(
+    (await broken.load()).state === 'unavailable' &&
+      (await broken.save({ coordinator: coord, mentors: [] }).then(
+        () => false,
+        () => true,
+      )) &&
+      store.get(sealedKey) === damaged,
+    '손상된 명단은 자동 덮어쓰기 차단',
+  );
+  memory.clear();
+  memory.setItem(accountKey, legacy);
+  const blockedStorage = createRosterStore(() => ({
+    ...memory,
+    setItem() {
+      throw Error('저장 차단');
+    },
+  }));
+  const blockedRoster = await blockedStorage.load();
+  check(
+    blockedRoster.state === 'failed' &&
+      blockedRoster.coordinator === coord &&
+      store.get(accountKey) === legacy &&
+      !store.has(sealedKey),
+    '저장 실패 시 기존 명단 보존',
+  );
+  memory.clear();
+  const delayed = createRosterStore(() => memory);
+  await Promise.all(
+    Array.from({ length: 20 }, (_, i) =>
+      delayed.save({ coordinator: '코디' + i, mentors: [mentor] }),
+    ),
+  );
+  check((await readSaved()).coordinator === '코디19', '연속 입력 시 마지막 명단만 저장');
+  memory.clear();
+  const failed = createRosterStore(() => ({
+    ...memory,
+    setItem() {
+      throw Error('차단');
+    },
+  }));
+  await failed.save({ coordinator: coord, mentors: [mentor] }).catch(() => {});
+  check(!store.size, '신규 저장 실패 시 평문 대체 저장 금지');
   const sizes = [
     [1440, 960],
     [1024, 768],
@@ -591,7 +661,8 @@ async function test() {
     q('.mentor-card.is-coordinator .coordinator-badge') && !q('.mentor-card.is-coordinator button'),
     '코디 자동 등록 및 삭제 버튼 제외',
   );
-  check(el('#saved-settings').dataset.state === 'saved', '브라우저 저장 확인');
+  await waitSaved();
+  check(store.has(sealedKey) && !store.has(accountKey), '평문 없는 브라우저 저장 확인');
   el('#save-info-trigger').focus();
   check(
     !el('#save-tip').hidden && el('#save-tip').textContent.includes('다른 기기'),
@@ -663,7 +734,21 @@ async function test() {
   );
   click('#mentor-grid button[aria-label*="라예시"]');
   click('#mentor-grid button[aria-label*="다예시"]');
-  const saved = JSON.parse(store.get(accountKey));
+  const existingCard = el('.mentor-card:not(.is-coordinator)');
+  enter('#coordinator', '테스트코디');
+  check(
+    existingCard.isConnected && el('.is-coordinator .mentor-name').textContent === '테스트코디',
+    '코디 이름만 바뀌면 기존 멘토 카드 재사용',
+  );
+  enter('#coordinator', mentor);
+  check(
+    all('.mentor-card').length === 1 && el('.is-coordinator .mentor-name').textContent === mentor,
+    '코디 이름이 멘토와 같아지면 중복 카드 방지',
+  );
+  enter('#coordinator', coord);
+  check(all('.mentor-card').length === 2, '코디와 멘토 이름이 다시 달라지면 원래 명단 복원');
+  await waitSaved();
+  const saved = await readSaved();
   check(
     saved.coordinator === coord && saved.mentors.join() === mentor,
     '담당 멘토 추가·삭제 및 자동 저장',
@@ -732,6 +817,7 @@ async function test() {
   click('#mentor-alert-go');
   click('#clear-files');
   click('#clear-files-confirm');
+  check(!el('#mentor-alert-files').textContent, '전체 삭제 후 미지정 팝업의 파일명 제거');
   const badName = '가멘토(11월).xlsx';
   el('#files').files = bundle([new w.File(['unknown format'], badName)]).files;
   el('#files').dispatchEvent(new w.Event('change', { bubbles: true }));
@@ -748,6 +834,10 @@ async function test() {
   );
   click('#support-close');
   click('#file-list .remove');
+  check(
+    !el('#failure-name').textContent && !el('#failure-reason').textContent,
+    '마지막 파일을 개별 삭제하면 읽기 실패 정보 제거',
+  );
   el('#files').files = bundle([original, current]).files;
   el('#files').dispatchEvent(new w.Event('change', { bubbles: true }));
   el('#dropzone').dispatchEvent(
@@ -1213,8 +1303,22 @@ async function test() {
     !el('#clear-files-dialog').open && files().length === 6 && !el('#excel-download').disabled,
     '취소하면 목록과 승인 상태 유지',
   );
+  const checkRemovedFileViews = (label) => {
+    check(
+      !el('#cafe-preview').value &&
+        !el('#step-2 .roster').onclick &&
+        !el('#step-2 .filter').onclick &&
+        all(
+          '#detail-title, #detail-body, #revision-status, #quick-status, #review-tasks, ' +
+            '#step-2 .roster, .unassigned-list, #fee-review-title, #fee-review-rows, #fee-rows, ' +
+            '#fee-month-summary, #fee-review-total, #carryover-downloads, #excluded-carryovers, #post',
+        ).every((element) => !element.hasChildNodes()),
+      label + ' 후 숨겨진 검토·활동비·게시글과 이전 파일 참조 제거',
+    );
+  };
   const surviving = files().slice(1);
   click('#file-list .remove');
+  checkRemovedFileViews('개별 삭제');
   check(
     files().length === surviving.length && files().every((row, i) => row === surviving[i]),
     '파일 삭제 시 남은 행 유지',
@@ -1253,6 +1357,7 @@ async function test() {
   }
   click('#clear-files');
   click('#clear-files-confirm');
+  checkRemovedFileViews('전체 삭제');
   check(
     !files().length &&
       el('#clear-files').disabled &&
@@ -1271,7 +1376,7 @@ async function test() {
     d.activeElement === el('#choose-files') &&
       el('#coordinator').value === coord &&
       el('#month').value === '2026-11' &&
-      JSON.parse(store.get(accountKey)).mentors.join() === mentor,
+      (await readSaved()).mentors.join() === mentor,
     '다시 파일 선택 가능하며 명단과 제출 연월 유지',
   );
   el('#files').files = bundle([current]).files;
@@ -1425,6 +1530,7 @@ async function test() {
   await until(() => !el('#step-1').hidden, '작성일 검증 재업로드 준비');
   click('#clear-files');
   click('#clear-files-confirm');
+  checkRemovedFileViews('수정본 교체 후 전체 삭제');
   const signature = async (day) => {
     const zip = new window.JSZip();
     zip.file(
@@ -1490,8 +1596,10 @@ async function test() {
   click('#replace-date-dialog [value=keep]');
   await until(() => el('#upload-status').textContent.includes('취소'), '교체 취소');
   check(
-    files().length === 2 && all('.file-reading-detail').every((b) => b.textContent === '읽기 완료'),
-    '교체 취소 후 읽기 상태 유지',
+    !el('#replace-date-reason').textContent &&
+      files().length === 2 &&
+      all('.file-reading-detail').every((b) => b.textContent === '읽기 완료'),
+    '교체 취소 후 닫힌 팝업의 파일명 제거 및 읽기 상태 유지',
   );
   dropAgain([validDate]);
   click('#replace-date-dialog [value=replace]');
@@ -1562,7 +1670,10 @@ async function test() {
         !r.name.startsWith('data:'),
     );
   check(!offsite.length, '외부 리소스 요청 없음');
-  check(localStorage.getItem(accountKey) === null, '실제 명단 저장소 변경 없음');
+  check(
+    localStorage.getItem(accountKey) === null && localStorage.getItem(sealedKey) === null,
+    '실제 명단 저장소 변경 없음',
+  );
   check(
     !layoutFailures.length,
     '페이지 및 제출 확인 팝업 크기·테마 검사 ' + layoutFailures.join('\n'),

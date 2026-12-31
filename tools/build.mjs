@@ -1,8 +1,10 @@
 import fs from 'node:fs';
 import { createHash } from 'node:crypto';
 import { dirname, join } from 'node:path';
+import { versionSources } from './revisions.mjs';
 import manifest from './site.json' with { type: 'json' };
 const target = '_site';
+const sources = new Map();
 const files = new Set([...manifest.source, ...Object.keys(manifest.assets)]);
 function audit(dir, prefix = '') {
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -30,6 +32,11 @@ for (const name of files) {
     createHash('sha256').update(data).digest('hex') !== manifest.assets[name]
   )
     throw Error('Asset changed: ' + name);
+  if (manifest.assets[name]) write(name, data);
+  else sources.set(name, data.toString('utf8'));
+}
+for (const [name, text] of versionSources(sources)) write(name, text);
+function write(name, data) {
   const dest = join(target, name);
   fs.mkdirSync(dirname(dest), { recursive: true });
   fs.writeFileSync(dest, data);

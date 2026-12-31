@@ -1,4 +1,4 @@
-import { parseJournalText, journalWritingDates } from './core.mjs?v=2.8.2';
+import { parseJournalText, journalWritingDates } from './core.mjs?v=2.8.3';
 import { emptyPdfTableRows } from './pdf-boxes.mjs?v=20261213-perf';
 // Lazy, same-origin OCR. Images and recognized text never leave this browser.
 export function needsPdfOcr(items) {
@@ -168,40 +168,46 @@ export function clearActivityCell(text) {
   );
 }
 
+// Keep the page and its table coordinates on the same bounded pixel grid.
+export function pdfPageViewport(page, maxScale) {
+  const original = page.getViewport({ scale: 1 });
+  const scale = Math.min(maxScale, 3200 / Math.max(original.width, original.height));
+  return page.getViewport({ scale });
+}
+
 export async function createPdfOcr(onProgress = () => {}) {
   const { default: Tesseract } = await import('./vendor/ocr/tesseract.esm.min.js');
   const { createWorker } = Tesseract;
   const base = new URL('./vendor/ocr/', import.meta.url);
   let progress = () => {};
-  let worker,
-    stopping,
-    failed = false,
-    rejectFailure;
-  const failure = new Promise((_, reject) => {
-    rejectFailure = reject;
-  });
-  failure.catch(() => {});
+  let worker, stopping;
+  const failure = new AbortController();
+  const { signal } = failure;
   const terminate = () => (stopping ??= worker.terminate());
   const bounded = async (promise) => {
-    let timer;
+    // A shared pending promise would retain every completed result until the
+    // end of an upload batch. Listen for failures only while this call runs.
+    let timer, onFailure;
     try {
       return await Promise.race([
-        promise,
-        failure,
         new Promise((_, reject) => {
+          onFailure = () => reject(signal.reason);
+          if (signal.aborted) return onFailure();
+          signal.addEventListener('abort', onFailure);
           timer = setTimeout(() => {
-            failed = true;
-            if (worker) void terminate().catch(() => {});
-            reject(
+            failure.abort(
               Error(
                 '이미지 PDF 문자 인식 시간이 초과되었습니다. 해당 파일을 확인한 뒤 다시 넣어주세요.',
               ),
             );
+            if (worker) void terminate().catch(() => {});
           }, 120000);
         }),
+        promise,
       ]);
     } finally {
       clearTimeout(timer);
+      signal.removeEventListener('abort', onFailure);
     }
   };
   const startup = createWorker(['kor', 'eng'], 1, {
@@ -212,8 +218,7 @@ export async function createPdfOcr(onProgress = () => {}) {
     gzip: true,
     logger: (message) => progress(message),
     errorHandler: (error) => {
-      failed = true;
-      rejectFailure(
+      failure.abort(
         Error(`이미지 PDF 문자 인식을 완료하지 못했습니다: ${error?.message || String(error)}`),
       );
     },
@@ -235,9 +240,7 @@ export async function createPdfOcr(onProgress = () => {}) {
     async readPage(page, pageNumber, total) {
       progress = (message) => onProgress(pageNumber, total, message.status, message.progress);
       onProgress(pageNumber, total, 'recognizing text', 0);
-      const original = page.getViewport({ scale: 1 });
-      const scale = Math.min(3, 3200 / Math.max(original.width, original.height));
-      const viewport = page.getViewport({ scale }),
+      const viewport = pdfPageViewport(page, 3),
         canvas = document.createElement('canvas');
       try {
         canvas.width = Math.ceil(viewport.width);
@@ -389,7 +392,7 @@ export async function createPdfOcr(onProgress = () => {}) {
             }
             activityText = normalizeOcrTimes(texts.join('\n'));
           } finally {
-            if (!failed) {
+            if (!signal.aborted) {
               await bounded(worker.reinitialize(['kor', 'eng']));
               await bounded(
                 worker.setParameters({

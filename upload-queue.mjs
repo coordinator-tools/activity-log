@@ -46,33 +46,35 @@ export function createUploadQueue({
   const emit = () =>
     onState({
       running,
-      current,
+      current: current?.file ?? null,
       pending: pending.length,
       completed,
       total,
-      waiting: [...waiting],
-      active: [...active.values()],
+      waiting: waiting.map((job) => job.file),
+      active: Array.from(active.values(), ({ file, status }) => ({ file, status })),
     });
-  function finish(file) {
-    keys.delete(key(file));
+  function finish(job) {
+    keys.delete(job.id);
     completed++;
   }
-  async function intake(file) {
+  // A synchronous throw must not re-enter pump() before it publishes this state.
+  const invoke = async (fn, ...args) => fn(...args);
+  async function intake(job) {
     let deferred = false;
     try {
-      deferred = (await process(file)) === OCR_REQUIRED && !!processOcr;
+      deferred = (await invoke(process, job.file)) === OCR_REQUIRED && !!processOcr;
     } catch (error) {
-      onError(error, file);
+      onError(error, job.file);
     } finally {
-      if (deferred) waiting.push(file);
-      else finish(file);
+      if (deferred) waiting.push(job);
+      else finish(job);
       current = null;
       pump();
     }
   }
   async function recognize(job, slot) {
     try {
-      await processOcr(job.file, slot, (status) => {
+      await invoke(processOcr, job.file, slot, (status) => {
         if (active.get(slot) === job && job.status !== status) {
           job.status = status;
           emit();
@@ -82,7 +84,7 @@ export function createUploadQueue({
       onError(error, job.file);
     } finally {
       active.delete(slot);
-      finish(job.file);
+      finish(job);
       pump();
     }
   }
@@ -103,7 +105,8 @@ export function createUploadQueue({
     }
     for (let slot = 0; slot < slots && waiting.length; slot++) {
       if (active.has(slot)) continue;
-      const job = { file: waiting.shift(), status: '인식 준비 중' };
+      const job = waiting.shift();
+      job.status = '인식 준비 중';
       active.set(slot, job);
       void recognize(job, slot);
     }
@@ -119,7 +122,7 @@ export function createUploadQueue({
         continue;
       }
       keys.add(id);
-      pending.push(file);
+      pending.push({ file, id });
       added++;
     }
     if (added) {
@@ -150,17 +153,24 @@ export function createUploadQueue({
   };
 }
 
+// Reuse comparisons while the name is unchanged, without retaining removed uploads.
+const canonicalNames = new WeakMap();
+function canonicalKey(info) {
+  const name = info.canonical;
+  const cached = canonicalNames.get(info);
+  if (cached && cached.name === name) return cached.key;
+  const key = name.normalize('NFKC').toLowerCase();
+  canonicalNames.set(info, { name, key });
+  return key;
+}
+
 // Only resolved names are safe to compare; format remains part of the identity.
 export function findCanonicalDuplicate(files, info, exclude = null) {
   if (!info?.person || !info?.month) return null;
-  const key = info.canonical.normalize('NFKC').toLowerCase();
+  const key = canonicalKey(info);
   return (
     files.find(
-      (f) =>
-        f !== exclude &&
-        f.info?.person &&
-        f.info?.month &&
-        f.info.canonical.normalize('NFKC').toLowerCase() === key,
+      (f) => f !== exclude && f.info?.person && f.info?.month && canonicalKey(f.info) === key,
     ) ?? null
   );
 }

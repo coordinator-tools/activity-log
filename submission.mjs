@@ -8,9 +8,9 @@ import {
   isConsolidatedExcel,
   journalMonth,
   norm,
-} from './core.mjs?v=2.8.2';
+} from './core.mjs?v=2.8.3';
 import { findCanonicalDuplicate } from './upload-queue.mjs?v=06-11';
-import { isComplete, icon, summary, renderTable, findingButtons } from './components.mjs?v=2.8.2';
+import { isComplete, icon, summary, renderTable, findingButtons } from './components.mjs?v=2.8.3';
 
 // Match by the actual upload name, never by the shortened title in the UI.
 function issueSources(issue) {
@@ -664,6 +664,20 @@ function renderTasks(
   find('people-title').textContent = '전체 제출 현황';
   draw(reviewState.view);
   return draw;
+}
+
+// Detached rows drop their file pickers. Persistent controls also retain the
+// previous model through their click handlers until the next review is drawn.
+export function clearSubmission() {
+  const section = document.getElementById('step-2');
+  for (const control of section.querySelectorAll(
+    '.filter, .roster, #review-return, #review-people',
+  ))
+    control.onclick = null;
+  for (const container of section.querySelectorAll(
+    '.summary, .filter, .roster, .unassigned-list, #review-grid, #review-tasks, #status',
+  ))
+    container.replaceChildren();
 }
 
 export function renderSubmission(

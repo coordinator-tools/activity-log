@@ -1,8 +1,9 @@
 import { $, node, icon, statusBadge, notice, copyPlainText } from './ui/dom.mjs';
-import { prepareDetailDialog, reviewFold, reviewItem, showDetails } from './ui/details.mjs?v=2.8.2';
+import { prepareDetailDialog, reviewFold, reviewItem, showDetails } from './ui/details.mjs?v=2.8.3';
+import { createRosterStore } from './ui/roster-storage.mjs';
 import { installSupport } from './ui/support.mjs';
-import { createPdfOcr } from './pdf-ocr.mjs?v=2.8.2';
-import { journalText, xml, elements } from './journal-reader.mjs?v=2.8.2';
+import { createPdfOcr } from './pdf-ocr.mjs?v=2.8.3';
+import { journalText, xml, elements } from './journal-reader.mjs?v=2.8.3';
 import {
   readUpload,
   OCR_REQUIRED,
@@ -12,7 +13,7 @@ import {
   loadReaders,
   loadLibrary,
 } from './upload-queue.mjs?v=06-11';
-import './help.mjs?v=2.8.2';
+import './help.mjs?v=2.8.3';
 import { buildPdfDownload } from './convert.mjs?v=06-11';
 import {
   carryoverStatus,
@@ -38,9 +39,10 @@ import {
   clipboardValues,
   needsQuotePrefix,
   xlsxBodyXML,
-} from './core.mjs?v=2.8.2';
-import * as AL from './components.mjs?v=2.8.2';
+} from './core.mjs?v=2.8.3';
+import * as AL from './components.mjs?v=2.8.3';
 import {
+  clearSubmission,
   renderSubmission,
   groupedDetails,
   revisionSlots,
@@ -49,8 +51,8 @@ import {
   revisionExtensions,
   checkRevisionType,
   reviseFiles,
-} from './submission.mjs?v=2.8.2';
-import './home.mjs?v=2.8.2';
+} from './submission.mjs?v=2.8.3';
+import './home.mjs?v=2.8.3';
 
 const q = (selector) => document.querySelector(selector);
 q('.topbar').innerHTML = AL.topbar('', 1);
@@ -79,27 +81,8 @@ const freshMonth = () => {
   d.setDate(d.getDate() + 7);
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
 };
-const settingsKey = 'mentoring-coordinator-v1';
-let saved = {},
-  initialSaveState = 'idle';
-try {
-  const raw = localStorage.getItem(settingsKey);
-  if (raw !== null) {
-    const data = JSON.parse(raw);
-    if (data && typeof data === 'object' && !Array.isArray(data)) saved = data;
-    initialSaveState =
-      typeof saved.coordinator === 'string' &&
-      Array.isArray(saved.mentors) &&
-      saved.mentors.every((n) => typeof n === 'string' && n.trim())
-        ? 'saved'
-        : 'unavailable';
-  }
-} catch {
-  initialSaveState = 'unavailable';
-}
-let mentors = Array.isArray(saved.mentors)
-  ? [...new Set(saved.mentors.filter((n) => typeof n === 'string' && n.trim()))]
-  : [];
+const rosterStore = createRosterStore();
+let { state: initialSaveState, coordinator: savedCoordinator, mentors } = await rosterStore.load();
 // Keep the owner alongside each approval so replacing one person's
 // evidence does not silently approve the new file or reset everyone else.
 const feeOverrides = new Map(),
@@ -112,6 +95,7 @@ let report = null,
   lastRevision = null;
 function forgetRevision() {
   lastRevision = null;
+  $('quick-status').textContent = '';
   $('quick-feedback').hidden = true;
   $('undo-revision').hidden = true;
 }
@@ -228,7 +212,7 @@ let feeReviewPerson = '',
   output = null,
   outputError = '',
   pendingWarnings = [];
-$('coordinator').value = typeof saved.coordinator === 'string' ? saved.coordinator : '';
+$('coordinator').value = savedCoordinator;
 const monthInput = $('month'),
   monthSwitch = $('month-switch'),
   rosterMonth = $('roster-month');
@@ -244,6 +228,7 @@ const saveInfo = $('save-info-trigger'),
 const saveDescription = saveTip.textContent;
 const saveLabels = {
   idle: '자동 저장 대기',
+  saving: '저장 중',
   saved: '자동 저장 완료',
   failed: '자동 저장 실패',
   unavailable: '저장 정보 확인 필요',
@@ -253,24 +238,27 @@ function showSaveState(state) {
   if (status.dataset.state === state) return;
   status.dataset.state = state;
   status.innerHTML = AL.icon(
-    state === 'saved' ? 'check' : state === 'idle' ? 'info' : 'alert-circle',
+    state === 'saved' ? 'check' : state === 'idle' || state === 'saving' ? 'info' : 'alert-circle',
   );
   status.append(node('span', saveLabels[state]));
   const warning =
     state === 'failed'
       ? '변경 사항을 저장하지 못했습니다. 브라우저의 저장 권한과 여유 공간을 확인해주세요. '
       : state === 'unavailable'
-        ? '저장된 정보를 불러오지 못했습니다. 브라우저 설정과 명단을 확인해주세요. '
+        ? '저장된 명단을 확인할 수 없어 자동 저장을 중지했습니다. 브라우저의 사이트 데이터 설정을 확인해주세요. '
         : '';
   saveTip.textContent = warning + saveDescription;
 }
-function persist() {
+let saveRevision = 0;
+async function persist() {
+  if (initialSaveState === 'unavailable') return;
+  const revision = ++saveRevision;
+  showSaveState('saving');
   try {
-    const value = JSON.stringify({ mentors, coordinator: $('coordinator').value });
-    localStorage.setItem(settingsKey, value);
-    showSaveState(localStorage.getItem(settingsKey) === value ? 'saved' : 'failed');
+    await rosterStore.save({ mentors, coordinator: $('coordinator').value });
+    if (revision === saveRevision) showSaveState('saved');
   } catch {
-    showSaveState('failed');
+    if (revision === saveRevision) showSaveState('failed');
   }
 }
 let saveTipPinned = false;
@@ -396,7 +384,7 @@ function showRosterMode() {
   $('edit-roster').hidden = editing && !canFinish;
   $('edit-roster').querySelector('span').textContent = editing ? '수정 완료' : '명단 수정';
   $('edit-roster').setAttribute('aria-expanded', String(editing));
-  if (!editing && $('saved-settings').dataset.state === 'failed')
+  if (!editing && ['failed', 'unavailable'].includes($('saved-settings').dataset.state))
     notice('mentor-error', saveTip.textContent);
 }
 $('edit-roster').onclick = () => {
@@ -544,7 +532,13 @@ $('clear-coordinator').onclick = () => {
 $('coordinator').addEventListener('input', () => {
   persist();
   invalidateSubmission();
-  renderMentors();
+  // Editing the coordinator normally changes only the first label. Rebuild
+  // when the owner appears in the mentor list, as that changes the card count.
+  const label = q('#mentor-grid .is-coordinator .mentor-name');
+  const name = $('coordinator').value.trim();
+  if (label && name && !mentors.some((n) => n.trim() === name || n.trim() === label.textContent)) {
+    label.textContent = name;
+  } else renderMentors();
 });
 let fileRoster = participants(),
   identify = createFileIdentifier(fileRoster);
@@ -651,6 +645,46 @@ function syncFileCounts() {
     $('next').lastChild.classList.add('forward');
   }
 }
+const fileDialogFields = {
+  'draft-dialog': ['draft-names'],
+  'mentor-alert': ['mentor-alert-files', 'mentor-alert-desc'],
+  'replace-date-dialog': ['replace-date-reason'],
+  'detail-dialog': ['detail-title', 'detail-body', 'revision-status'],
+  'fee-review-dialog': [
+    'fee-review-title',
+    'fee-review-rows',
+    'fee-month-summary',
+    'fee-review-total',
+  ],
+};
+function clearFileDialog(id) {
+  // A queued close event can arrive after the dialog has already reopened.
+  if ($(id).open) return;
+  for (const field of fileDialogFields[id]) $(field).replaceChildren();
+  if (id === 'fee-review-dialog') feeReviewPerson = '';
+}
+function clearRemovedFileViews() {
+  uploadStats = emptyUploadStats();
+  for (const id of Object.keys(fileDialogFields)) clearFileDialog(id);
+  clearSubmission();
+  for (const id of [
+    'failure-name',
+    'failure-reason',
+    'fee-rows',
+    'fee-priority',
+    'fee-status',
+    'fee-missing-names',
+    'month-exclusions',
+    'totals',
+    'carryover-downloads',
+    'excluded-carryovers',
+    'post',
+  ])
+    $(id).replaceChildren();
+  $('cafe-preview').value = '';
+  $('guide-read-check').checked = false;
+  syncDownloadGate();
+}
 function removeUpload(f, row) {
   invalidateFile(f);
   files = files.filter((item) => item !== f);
@@ -658,6 +692,7 @@ function removeUpload(f, row) {
   if (f.info.kind === 'journal') renderedJournals--;
   if (files.length) syncFileCounts();
   else renderFiles();
+  clearRemovedFileViews();
 }
 function ownerSelect(f, row) {
   const select = node('select', undefined, 'file-assign');
@@ -759,20 +794,9 @@ $('clear-files-confirm').onclick = () => {
   const count = files.length;
   clearDialog.close();
   files = [];
-  uploadStats = emptyUploadStats();
   invalidateSubmission();
   renderFiles();
-  // Release references to previous files held by review and approval controls.
-  $('detail-body').replaceChildren();
-  $('fee-review-rows').replaceChildren();
-  $('fee-month-summary').replaceChildren();
-  $('fee-review-total').textContent = '';
-  $('guide-read-check').checked = false;
-  if (q('#step-2 .roster').hasChildNodes()) {
-    renderReport();
-    renderFees();
-    renderDownloads();
-  }
+  clearRemovedFileViews();
   notice('upload-status', '목록에서 파일 ' + count + '개를 모두 삭제했습니다.');
   $('choose-files').focus();
 };
@@ -1756,9 +1780,10 @@ function renderFees() {
       excluded +
       '행은 실적과 활동비에서 제외했습니다. 월별로 분리한 파일을 다시 넣어주세요.'
     : '';
-  const reviewPeople = new Set(blocked.map((item) => item.person));
+  const reviewPeople = new Map(blocked.map((item) => [item.person, null]));
   for (const fee of fees)
-    if (fee.excluded.length || fee.limits.length) reviewPeople.add(fee.person);
+    if (reviewPeople.has(fee.person) || fee.excluded.length || fee.limits.length)
+      reviewPeople.set(fee.person, fee);
   $('totals').textContent = '회당 14,000원 · ' + fees.length + '명 산출';
   renderMissingFees(fees, blocked);
   const rows = $('fee-rows');
@@ -1766,8 +1791,7 @@ function renderFees() {
   const priority = $('fee-priority');
   priority.hidden = !reviewPeople.size;
   priority.replaceChildren(node('strong', '확인 필요 ' + reviewPeople.size + '명'));
-  for (const person of reviewPeople) {
-    const fee = fees.find((f) => f.person === person);
+  for (const [person, fee] of reviewPeople) {
     if (!fee) {
       priority.append(node('span', person + ' · 산출 보류'));
       continue;
@@ -1927,11 +1951,14 @@ $('guide-read-check').onchange = () => {
 
 $('fee-review-close').onclick = () => $('fee-review-dialog').close();
 $('fee-review-dialog').addEventListener('close', () => {
+  if ($('fee-review-dialog').open) return;
   const button = [...$('fee-rows').querySelectorAll('.name-button')].find(
     (b) => b.textContent === feeReviewPerson,
   );
   button?.focus();
 });
+for (const id of Object.keys(fileDialogFields))
+  $(id).addEventListener('close', () => clearFileDialog(id));
 const stepNames = AL.stages;
 const monthPicker = $('month-picker'),
   monthConfirm = $('month-confirm'),
@@ -2108,7 +2135,7 @@ window.addEventListener('popstate', (event) => {
   if (rosterTransition) {
     // An interrupted snapshot rejects ready even though the navigation succeeded.
     rosterTransition.ready.catch((error) => {
-      if (error.name !== 'AbortError') console.error(error);
+      if (error.name !== 'AbortError') console.error('일지 검토 화면 전환을 완료하지 못했습니다.');
     });
     rosterTransition.skipTransition();
     clearRosterMotion();
@@ -2228,6 +2255,7 @@ function go(index, { fromHistory = false } = {}) {
     '다운로드 및 복사',
     '',
   ][index];
+  if (index === 0 && !$('mentor-grid').hasChildNodes()) renderMentors();
   if (index === 1) {
     syncFileRoster();
     syncFileCounts();
@@ -2356,7 +2384,7 @@ $('next').onclick = () => {
       firstRoster = false;
       showRosterMode();
     }
-    persist();
+    if ($('saved-settings').dataset.state === 'failed') void persist();
   }
   if (step === 3 && !guideConfirmed) {
     $('fee-file-guide').click();
@@ -2742,7 +2770,7 @@ $('excel-download').onclick = downloadExcel;
 $('fee-copy-close').onclick = () => $('fee-copy-dialog').close();
 $('fee-copy-dialog').addEventListener('close', () => $('copy-fees').focus());
 window.addEventListener('beforeunload', (e) => {
-  if (busy) {
+  if (busy || $('saved-settings').dataset.state === 'saving') {
     e.preventDefault();
     e.returnValue = '';
   }
@@ -2767,7 +2795,6 @@ $('task-collect').onclick = () => {
   go(0);
 };
 showSaveState(initialSaveState);
-renderMentors();
 renderFiles();
 go(-1, { fromHistory: true });
 historyReady = true;
